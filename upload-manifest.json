@@ -10,7 +10,7 @@
  "files": [
   {
    "path": "README.md",
-   "size": 5968
+   "size": 6229
   },
   {
    "path": "UPLOAD-CHECKLIST.txt",
@@ -246,7 +246,7 @@
   },
   {
    "path": "data/figures.json",
-   "size": 1457474
+   "size": 1674375
   },
   {
    "path": "data/flashcards.json",
@@ -270,11 +270,11 @@
   },
   {
    "path": "data/topics-3.json",
-   "size": 426008
+   "size": 427401
   },
   {
    "path": "data/topics-4.json",
-   "size": 405985
+   "size": 406209
   },
   {
    "path": "data/topics-5.json",

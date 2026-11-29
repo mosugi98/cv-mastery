@@ -8,6 +8,8 @@
 // Keep each phrase to about 33 characters (one line). The study app shows a figure at most about 450 px tall, so a long
 // web is shown small: short phrases are what keep the text readable. The topic text below the web has the detail.
 
+import { HEART_FAILURE } from './topics/heart-failure.mjs';
+
 export const HEADINGS = [
   'Why it happens',
   'What goes wrong inside',
@@ -17,7 +19,8 @@ export const HEADINGS = [
   'What can go wrong next',
 ];
 
-export const WEBS = [
+// The first topic of each disease: the same six questions for every disease.
+const CORE = [
   {
     id: 'concept-web-heart-failure',
     node: 'heart-failure',
@@ -119,3 +122,7 @@ export const WEBS = [
     ],
   },
 ];
+
+// Every web: the five above first, then one per explanatory topic (files in ./topics/).
+// A topic web names its own six steps in `headings` and has the same shape otherwise.
+export const WEBS = [...CORE, ...HEART_FAILURE];

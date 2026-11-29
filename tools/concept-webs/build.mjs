@@ -59,6 +59,8 @@ export const aspectOf = (width, height) => `${Math.max(1, Math.round((width / he
 /** Draw one web. Returns the SVG text, its height and a plain-text description. */
 export function renderWeb(web, index) {
   if (web.cards.length !== 6) throw new Error(`${web.id}: a web needs exactly 6 cards`);
+  const headings = web.headings ?? HEADINGS; // a web may name its own six steps; the core webs use the same six questions
+  if (headings.length !== 6) throw new Error(`${web.id}: a web needs exactly 6 headings`);
   const p = `cw${index}`;
   const parts = [];
 
@@ -104,14 +106,14 @@ export function renderWeb(web, index) {
     parts.push(`<rect x="${x}" y="${y}" width="${NW}" height="${h}" rx="12" fill="none" stroke="var(${role.line})" stroke-width="2.4"/>`);
     parts.push(`<circle cx="${x + 22}" cy="${y + HEADH / 2}" r="12" fill="var(${role.line})"/>`);
     parts.push(`<text class="${p}-n" x="${x + 22}" y="${y + HEADH / 2 + 4.5}" text-anchor="middle">${i + 1}</text>`);
-    parts.push(`<text class="${p}-h" x="${x + 42}" y="${y + HEADH / 2 + 6}">${esc(HEADINGS[i])}</text>`);
+    parts.push(`<text class="${p}-h" x="${x + 42}" y="${y + HEADH / 2 + 6}">${esc(headings[i])}</text>`);
     let by = y + HEADH + 24;
     nodeLines[i].forEach((lines) => {
       parts.push(`<circle cx="${x + 16}" cy="${by - 5}" r="2.8" fill="var(${role.line})"/>`);
       lines.forEach((l, k) => parts.push(`<text class="${p}-b" x="${x + 27}" y="${by + k * LH}">${esc(l)}</text>`));
       by += lines.length * LH + BULLET_GAP;
     });
-    desc.push(`${i + 1}. ${HEADINGS[i]}: ${items.join('; ')}.`);
+    desc.push(`${i + 1}. ${headings[i]}: ${items.join('; ')}.`);
   });
 
   // the chain 1 > 2 > 3 > 4 > 5 > 6, clockwise
@@ -162,7 +164,9 @@ export function figureRecord(web, index) {
     alt_text: description,
     aspect: aspectOf(W, height),
     attribution: 'Original concept map written for this study site, in plain language. Not clinically reviewed: check against the current guideline.',
-    caption: `A one-page map of ${web.title.toLowerCase()}. Follow the numbers 1 to 6 clockwise: why it happens, what goes wrong inside, what the patient shows, how we confirm it, how we treat it and what can go wrong next. Then try the two questions at the bottom out loud before you read the topic. On a phone, turn it sideways or pinch to zoom.`,
+    caption: web.headings
+      ? `A one-page map of this topic: ${web.title}. Follow the numbers 1 to 6 clockwise: ${web.headings.join(', ')}. Then try the two questions at the bottom out loud before you read the topic. On a phone, turn it sideways or pinch to zoom.`
+      : `A one-page map of ${web.title.toLowerCase()}. Follow the numbers 1 to 6 clockwise: why it happens, what goes wrong inside, what the patient shows, how we confirm it, how we treat it and what can go wrong next. Then try the two questions at the bottom out loud before you read the topic. On a phone, turn it sideways or pinch to zoom.`,
     kind: 'diagram',
     slug: web.id,
     svg,
@@ -183,7 +187,7 @@ const TOPIC_FILES = ['topics-1.json', 'topics-2.json', 'topics-3.json', 'topics-
 
 /** figures.json text with every concept web replaced by the current ones. */
 export function patchedFigures(raw) {
-  const cleaned = raw.replace(/,"concept-web-[a-z-]+":\{[^\n]*?"video_url":null\}/g, '');
+  const cleaned = raw.replace(/,"concept-web-[a-z0-9-]+":\{[^\n]*?"video_url":null\}/g, '');
   const end = cleaned.lastIndexOf('}');
   if (end < 0) throw new Error('data/figures.json: closing brace not found');
   const add = WEBS.map((w, i) => `,"${w.id}":${jsonText(figureRecord(w, i))}`).join('');
