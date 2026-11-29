@@ -9,6 +9,7 @@
 // web is shown small: short phrases are what keep the text readable. The topic text below the web has the detail.
 
 import { HEART_FAILURE } from './topics/heart-failure.mjs';
+import { ACS } from './topics/acs.mjs';
 
 export const HEADINGS = [
   'Why it happens',
@@ -125,4 +126,4 @@ const CORE = [
 
 // Every web: the five above first, then one per explanatory topic (files in ./topics/).
 // A topic web names its own six steps in `headings` and has the same shape otherwise.
-export const WEBS = [...CORE, ...HEART_FAILURE];
+export const WEBS = [...CORE, ...HEART_FAILURE, ...ACS];
