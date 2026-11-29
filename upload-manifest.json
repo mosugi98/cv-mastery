@@ -246,7 +246,7 @@
   },
   {
    "path": "data/figures.json",
-   "size": 1956224
+   "size": 2242333
   },
   {
    "path": "data/flashcards.json",
@@ -262,11 +262,11 @@
   },
   {
    "path": "data/topics-1.json",
-   "size": 417718
+   "size": 418777
   },
   {
    "path": "data/topics-2.json",
-   "size": 432993
+   "size": 433586
   },
   {
    "path": "data/topics-3.json",
@@ -274,11 +274,11 @@
   },
   {
    "path": "data/topics-4.json",
-   "size": 406562
+   "size": 406641
   },
   {
    "path": "data/topics-5.json",
-   "size": 319659
+   "size": 320216
   },
   {
    "path": "data/topics-index.json",
