@@ -28,9 +28,17 @@ patches the route into the site bundle, and updates `sw.js` and `upload-manifest
 
 ## Practice in the simulator
 
-The home screen has a *Patient simulator* card, beside *ECG animations*. It opens simulator.html, which shows the Cardiovascular Simulator (https://mosugi98.github.io/cardiovascular-simulator-app/) inside this site, under a *Back to CARDIO PPDS MASTER* link. It needs the internet. The simulator's scores live in the same browser but are not part of the study progress backup.
+The home screen has a *Patient simulator* card, beside *ECG animations*. It opens `simulator.html`, which shows the Cardiovascular Simulator (https://mosugi98.github.io/cardiovascular-simulator-app/) inside this site, under a *Back to CARDIO PPDS MASTER* link. It needs the internet. The simulator's scores live in the same browser but are not part of the study progress backup.
 
-**Export note.** The card was added by editing ssets/HomeScreen-*.js and sw.js directly, because the export source was not at hand. Add the same card to the home screen in the app source, or the next export will remove it. upload-manifest.json has the new size of that file.
+**Export note.** The card was added by editing `assets/HomeScreen-*.js` and `sw.js` directly, because the export source was not at hand. Add the same card to the home screen in the app source, or the next export will remove it. `upload-manifest.json` has the new size of that file.
+
+## Concept webs for the Core Diseases
+
+The first topic of each Core Disease (heart failure, acute coronary syndrome, chronic coronary syndrome, hypertension, arrhythmias) opens with a one-page *concept web*: the disease in one plain sentence in the centre, and six numbered nodes around it (why it happens, what goes wrong inside, what the patient shows, how we confirm it, how we treat it, what can go wrong next), followed by two questions to answer out loud without looking. It is a figure like the others in `data/figures.json`, so it needs no change to the app code.
+
+The content is in `tools/concept-webs/spec.mjs` (plain short phrases, drafted for this site and **not clinically reviewed**). After editing it, or after an export from an older source, run `node tools/concept-webs/build.mjs`. It draws the SVGs, puts them into `data/figures.json`, adds the `[[figure:...]]` line and the figure id to the first topic of each disease, and updates the cache token in `sw.js` and the sizes in `upload-manifest.json`. `node tools/concept-webs/build.mjs --check` changes nothing and exits 1 if the data differs from `spec.mjs`. Test: `node --test tools/concept-webs/tests/webs.test.mjs`.
+
+The app shows a figure at most about 450 px tall, so the webs are drawn wide with short phrases. On a phone the text is small: turn the phone sideways or pinch to zoom.
 
 ## Not medical advice
 
