@@ -10,7 +10,7 @@
  "files": [
   {
    "path": "README.md",
-   "size": 4601
+   "size": 5968
   },
   {
    "path": "UPLOAD-CHECKLIST.txt",
@@ -246,7 +246,7 @@
   },
   {
    "path": "data/figures.json",
-   "size": 1384865
+   "size": 1457474
   },
   {
    "path": "data/flashcards.json",
@@ -262,15 +262,15 @@
   },
   {
    "path": "data/topics-1.json",
-   "size": 417653
+   "size": 417718
   },
   {
    "path": "data/topics-2.json",
-   "size": 431110
+   "size": 431264
   },
   {
    "path": "data/topics-3.json",
-   "size": 425945
+   "size": 426008
   },
   {
    "path": "data/topics-4.json",
@@ -278,7 +278,7 @@
   },
   {
    "path": "data/topics-5.json",
-   "size": 319568
+   "size": 319659
   },
   {
    "path": "data/topics-index.json",
