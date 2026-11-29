@@ -10,13 +10,22 @@ const figures = JSON.parse(read('data/figures.json'));
 const topicFiles = ['topics-1.json', 'topics-2.json', 'topics-3.json', 'topics-4.json', 'topics-5.json'];
 const allTopics = topicFiles.flatMap((f) => JSON.parse(read(`data/${f}`)));
 
-test('the five Core Diseases each have a web with six nodes and two questions', () => {
-  assert.deepEqual(WEBS.map((w) => w.node), ['heart-failure', 'acute-coronary-syndrome', 'chronic-coronary-syndrome', 'hypertension', 'arrhythmias']);
+const DISEASES = ['heart-failure', 'acute-coronary-syndrome', 'chronic-coronary-syndrome', 'hypertension', 'arrhythmias'];
+
+test('the first five webs are the Core Diseases themselves, and every web belongs to one of them', () => {
+  assert.deepEqual(WEBS.slice(0, 5).map((w) => w.node), DISEASES);
+  for (const w of WEBS) assert.ok(DISEASES.includes(w.node), `${w.id}: unknown disease ${w.node}`);
+  assert.equal(new Set(WEBS.map((w) => w.topicSlug)).size, WEBS.length, 'one web per topic');
+});
+
+test('every web has six nodes, six headings and two questions', () => {
   assert.equal(HEADINGS.length, 6);
   for (const w of WEBS) {
     assert.equal(w.cards.length, 6, w.id);
     assert.equal(w.prompts.length, 2, w.id);
-    assert.match(w.id, /^concept-web-[a-z-]+$/);
+    if (w.headings) { assert.equal(w.headings.length, 6, w.id); for (const h of w.headings) assert.ok(h.length <= 30, `${w.id}: heading too long: ${h}`); }
+    assert.ok(w.title.length <= 36, `${w.id}: hub title too long to fit: ${w.title}`);
+    assert.match(w.id, /^concept-web-[a-z0-9-]+$/);
     for (const items of w.cards) {
       assert.ok(items.length >= 2 && items.length <= 4, `${w.id}: 2 to 4 phrases per node`);
       for (const phrase of items) assert.ok(phrase.length <= 60, `${w.id}: phrase too long to stay readable: ${phrase}`);
