@@ -1,9 +1,10 @@
 <!doctype html>
-<!-- Video cases of the CARDIO PPDS MASTER echo trainer. Data: echo-cases.js (guideline list from echo-guides.js). -->
+<!-- Video cases, view quiz and review list of the CARDIO PPDS MASTER echo trainer.
+     Data: echo-cases.js, echo-quiz.js (guideline list from echo-guides.js). -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Echo video cases - CARDIO PPDS MASTER</title>
+<title>Echo video cases and view quiz - CARDIO PPDS MASTER</title>
 <meta name="theme-color" content="#0c1014">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <style>
@@ -33,6 +34,11 @@
   .opts{display:grid;gap:8px} .opts button{text-align:left}
   .opts .right{border-color:var(--ok);background:#1d4633} .opts .wrong{border-color:#ff7a6e;background:#4a211d}
   .why{font-size:15px;margin:10px 0 0}
+  main.solo{grid-template-columns:minmax(0,1fr)}
+  #tabs{margin-bottom:12px}
+  .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 14px} th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+  .list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px} .list button{width:100%;text-align:left}
   @media (max-width:800px){ .wrap{padding:10px 12px 40px} main{grid-template-columns:minmax(0,1fr);gap:12px} .panel{padding:12px} h1{font-size:17px} }
 </style>
 <div class="wrap">
@@ -42,6 +48,7 @@
   <h1 id="title"></h1>
 </header>
 <p class="tags" id="tags"></p>
+<nav class="row" id="tabs"></nav>
 <nav class="row" id="cases"></nav>
 <main>
   <section class="panel" id="player">
@@ -59,26 +66,40 @@
 </div>
 <script src="./echo-guides.js"></script>
 <script src="./echo-cases.js"></script>
+<script src="./echo-quiz.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 let ID=false; try{ID=localStorage.getItem('echo-lang')==='id'}catch{}
 {const l=new URLSearchParams(location.search).get('lang');if(l)ID=l==='id'}
 const tr=(en,id)=>ID?id:en, g$=x=>Array.isArray(x)?tr(...x):x;
 const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-let at=0, clipAt=0;
+let at=0, clipAt=0, tab=location.hash==='#quiz'?'quiz':'cases';
 // answers per case, in memory only: picked[question] = chosen option index; order[question] = shuffled option indexes
-const state=ECHO_CASES.map(c=>({picked:[],order:c.questions.map(q=>q.options.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]))}));
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const state=ECHO_CASES.map(c=>({picked:[],order:c.questions.map(q=>shuffle(q.options.map((_,i)=>i)))}));
+const VIEWS=['PLAX','PSAX','A4C','A2C','A3C','Subcostal','Suprasternal'];
+// a quiz session: clip indexes in random order, the current one, and the view chosen for each answered clip
+let quiz=null;
+const newQuiz=ids=>{quiz={ids:shuffle(ids),i:0,chosen:[],done:false}};
+
+/* ---------- review list, kept in this browser ---------- */
+let review={cases:[],clips:[]};
+try{const r=JSON.parse(localStorage.getItem('echo-review'));review={cases:r.cases.filter(i=>ECHO_CASES[i]),clips:r.clips.filter(src=>ECHO_QUIZ.some(q=>q.src===src))}}catch{}
+function mark(kind,key,wrong){
+  review[kind]=review[kind].filter(x=>x!==key);if(wrong)review[kind].push(key);
+  try{localStorage.setItem('echo-review',JSON.stringify(review))}catch{}
+}
 
 /* ---------- player ----------
    Each clip is fetched whole and played from memory: seeking works on any host, and the service worker keeps a copy
    for offline use. */
 const video=$('#video'), blobs=new Map();
-const clip=()=>ECHO_CASES[at].clips[clipAt];
+const clip=()=>tab==='cases'?ECHO_CASES[at].clips[clipAt]:tab==='quiz'&&quiz&&!quiz.done?ECHO_QUIZ[quiz.ids[quiz.i]]:null;
 const frameNow=()=>Math.min(clip().frames-1,Math.floor(video.currentTime*clip().fps));
 function seek(f){const c=clip();video.currentTime=(((f%c.frames)+c.frames)%c.frames+.5)/c.fps;showFrame()}
-function showFrame(){const f=frameNow();$('#scrub').value=f;$('#frame').textContent=`${tr('frame','bingkai')} ${f+1}/${clip().frames}`;$('#play').textContent=video.paused?tr('Play','Putar'):tr('Pause','Jeda')}
+function showFrame(){if(!clip())return;const f=frameNow();$('#scrub').value=f;$('#frame').textContent=`${tr('frame','bingkai')} ${f+1}/${clip().frames}`;$('#play').textContent=video.paused?tr('Play','Putar'):tr('Pause','Jeda')}
 async function load(){
-  const c=clip();$('#scrub').max=c.frames-1;video.removeAttribute('src');video.load();
+  const c=clip();video.pause();video.removeAttribute('src');video.load();if(!c)return;$('#scrub').max=c.frames-1;
   try{
     if(!blobs.has(c.src)){const r=await fetch(c.src);if(!r.ok)throw Error(r.status);blobs.set(c.src,URL.createObjectURL(await r.blob()))}
     if(c!==clip())return;                                  // another clip was chosen meanwhile
@@ -93,41 +114,103 @@ $('#scrub').oninput=e=>{video.pause();seek(+e.target.value)};
 $('#slow').onclick=e=>{const on=e.target.ariaPressed!=='true';e.target.ariaPressed=on;video.playbackRate=video.defaultPlaybackRate=on?.5:1};
 
 /* ---------- page ---------- */
-function render(){
+const link=(href,text)=>el('a',{href,target:'_blank',rel:'noopener',textContent:text});
+const button=(textContent,onclick,more={})=>el('button',{textContent,onclick,...more});
+const go=()=>{render();load()};
+const openTab=t=>{tab=t;history.replaceState(null,'',t==='quiz'?'#quiz':location.pathname+location.search);go()};
+
+function caseWork(){
   const c=ECHO_CASES[at], s=state[at], done=s.picked.length===c.questions.length;
-  document.documentElement.lang=tr('en','id');
-  $('#back').textContent=tr('Back to the simulator','Kembali ke simulator');$('#title').textContent=tr('Echo video cases','Kasus video echo');
-  $('#lang').textContent=tr('Bahasa Indonesia','English');
-  $('#tags').textContent=tr('Pilot set. Real recordings; the clinical stories and all measurements are invented for practice. Not reviewed by a doctor. Not for patient care.',
-    'Set percobaan. Rekaman asli; cerita klinis dan semua angka pengukuran dibuat untuk latihan. Belum ditinjau dokter. Bukan untuk perawatan pasien.');
-  $('#cases').replaceChildren(...ECHO_CASES.map((k,i)=>{
-    const score=state[i].picked.filter((p,j)=>p===k.questions[j].answer).length, full=state[i].picked.length===k.questions.length;
-    return el('button',{textContent:g$(k.title)+(full?` · ${score}/${k.questions.length}`:''),ariaPressed:i===at,onclick:()=>{if(i!==at){at=i;clipAt=0;render();load()}}})}));
-  $('#clips').replaceChildren(...c.clips.map((_,i)=>el('button',{textContent:`${tr('Clip','Klip')} ${i+1}`,ariaPressed:i===clipAt,onclick:()=>{clipAt=i;render();load()}})));
-  $('#credit').textContent=tr('Clips: CardioNetworks ECHOpedia via Wikimedia Commons, CC BY-SA 3.0, converted to MP4 (recording date removed where shown).',
-    'Klip: CardioNetworks ECHOpedia lewat Wikimedia Commons, CC BY-SA 3.0, diubah ke MP4 (tanggal rekam dihapus bila ada).');
   const work=[el('h2',{textContent:g$(c.title)}),el('p',{textContent:g$(c.story)})];
   c.questions.slice(0,s.picked.length+1).forEach((q,n)=>{
     const answered=n<s.picked.length, box=el('div',{className:'q'},el('h3',{textContent:`${n+1}. ${g$(q.q)}`}));
     if(q.given)box.append(el('p',{className:'dim',textContent:tr('Practice numbers (not measured on this recording):','Angka latihan (tidak diukur dari rekaman ini):')}),el('ul',{},...q.given.map(x=>el('li',{textContent:g$(x)}))));
-    box.append(el('div',{className:'opts'},...s.order[n].map(i=>el('button',{textContent:g$(q.options[i]),disabled:answered,
-      className:!answered?'':i===q.answer?'right':i===s.picked[n]?'wrong':'',
-      onclick:()=>{s.picked[n]=i;render();$('#work').lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'})}}))));
+    box.append(el('div',{className:'opts'},...s.order[n].map(i=>button(g$(q.options[i]),()=>{
+      s.picked[n]=i;
+      // a case joins the review list at the first wrong answer, and leaves it after a run with none
+      if(i!==q.answer)mark('cases',at,true);else if(s.picked.length===c.questions.length&&s.picked.every((p,j)=>p===c.questions[j].answer))mark('cases',at,false);
+      render();$('#work').lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'})},
+      {disabled:answered,className:!answered?'':i===q.answer?'right':i===s.picked[n]?'wrong':''}))));
     if(answered)box.append(el('p',{className:'why'},el('b',{textContent:(s.picked[n]===q.answer?tr('Correct. ','Benar. '):tr('Not quite. ','Belum tepat. '))}),g$(q.why)));
     work.push(box);
   });
   if(done){
-    const link=(href,text)=>el('li',{},el('a',{href,target:'_blank',rel:'noopener',textContent:text}));
+    const item=(href,text)=>el('li',{},link(href,text));
     work.push(el('div',{className:'q'},
       el('h3',{textContent:tr('Model reading','Bacaan model')}),el('p',{textContent:g$(c.reading)}),
       el('p',{className:'dim',textContent:tr('The diagnosis label comes from the source of the clips.','Label diagnosis berasal dari sumber klip.')}),
       el('h3',{textContent:tr('Sources','Sumber')}),
-      el('ul',{className:'dim'},...c.refs.map(k=>link(ECHO_REFS[k][1],ECHO_REFS[k][0])),...c.clips.map((k,i)=>link(k.page,`${tr('Clip','Klip')} ${i+1} (Wikimedia Commons, CC BY-SA 3.0)`))),
-      el('div',{className:'row'},el('button',{textContent:tr('Try again','Ulangi'),onclick:()=>{s.picked=[];render()}}),
-        ...(at<ECHO_CASES.length-1?[el('button',{className:'primary',textContent:tr('Next case','Kasus berikutnya'),onclick:()=>{at++;clipAt=0;render();load();scrollTo({top:0})}})]:[]))));
+      el('ul',{className:'dim'},...c.refs.map(k=>item(ECHO_REFS[k][1],ECHO_REFS[k][0])),...c.clips.map((k,i)=>item(k.page,`${tr('Clip','Klip')} ${i+1} (Wikimedia Commons, CC BY-SA 3.0)`))),
+      el('div',{className:'row'},button(tr('Try again','Ulangi'),()=>{s.picked=[];render()}),
+        ...(at<ECHO_CASES.length-1?[button(tr('Next case','Kasus berikutnya'),()=>{at++;clipAt=0;go();scrollTo({top:0})},{className:'primary'})]:[]))));
   }
-  $('#work').replaceChildren(...work);showFrame();
+  return work;
+}
+
+function quizWork(){
+  const q=quiz, right=i=>ECHO_QUIZ[q.ids[i]].view===q.chosen[i];
+  if(q.done){
+    const rows=VIEWS.map(v=>{const n=q.chosen.map((_,i)=>i).filter(i=>ECHO_QUIZ[q.ids[i]].view===v);return[v,n.filter(right).length,n.length]});
+    const total=q.chosen.filter((_,i)=>right(i)).length, cell=t=>el('td',{textContent:t});
+    return[el('h2',{textContent:tr('Score per view','Skor per view')}),
+      el('p',{textContent:tr(`${total} of ${q.chosen.length} correct.`,`${total} dari ${q.chosen.length} benar.`)}),
+      el('table',{},el('thead',{},el('tr',{},el('th',{textContent:'View'}),el('th',{textContent:tr('Correct','Benar')}))),
+        el('tbody',{},...rows.map(([v,ok,n])=>el('tr',{},cell(v),cell(n?`${ok}/${n}`:'-'))))),
+      el('div',{className:'row'},button(tr('New session','Sesi baru'),()=>{newQuiz(ECHO_QUIZ.map((_,i)=>i));go()},{className:'primary'}),
+        ...(review.clips.length?[button(tr('Retry the wrong clips','Ulangi klip yang salah'),()=>openTab('review'))]:[]))];
+  }
+  const k=ECHO_QUIZ[q.ids[q.i]], picked=q.chosen[q.i], answered=picked!==undefined, last=q.i===q.ids.length-1;
+  const work=[el('h2',{textContent:tr('Which view is this?','View apa ini?')}),
+    el('p',{className:'dim',textContent:tr(`Clip ${q.i+1} of ${q.ids.length}`,`Klip ${q.i+1} dari ${q.ids.length}`)}),
+    el('div',{className:'views opts'},...VIEWS.map(v=>button(v,()=>{q.chosen[q.i]=v;mark('clips',k.src,v!==k.view);render()},
+      {disabled:answered,className:!answered?'':v===k.view?'right':v===picked?'wrong':''})))];
+  if(answered)work.push(el('p',{className:'why'},el('b',{textContent:picked===k.view?tr('Correct. ','Benar. '):tr(`Not quite: this is ${k.view}. `,`Belum tepat: ini ${k.view}. `)}),
+    link(k.page,tr('Source of this clip','Sumber klip ini'))));
+  work.push(el('div',{className:'row',style:'margin-top:14px'},
+    ...(answered?[button(last?tr('See the score','Lihat skor'):tr('Next clip','Klip berikutnya'),()=>{if(last){q.done=true;render();load()}else{q.i++;go()}},{className:'primary'})]:[]),
+    ...(q.chosen.length&&!last?[button(tr('End session','Akhiri sesi'),()=>{q.done=true;go()})]:[])));
+  return work;
+}
+
+function reviewWork(){
+  const work=[el('h2',{textContent:tr('To review','Perlu diulang')}),
+    el('p',{className:'dim',textContent:tr('Cases and clips you got wrong, saved in this browser only. They leave the list once answered correctly.','Kasus dan klip yang pernah salah, disimpan di peramban ini saja. Keluar dari daftar setelah dijawab benar.')})];
+  if(!review.cases.length&&!review.clips.length)return[...work,el('p',{textContent:tr('Nothing to review.','Tidak ada yang perlu diulang.')})];
+  if(review.cases.length)work.push(el('h3',{textContent:tr('Cases','Kasus')}),el('ul',{className:'list'},...review.cases.map(i=>el('li',{},
+    button(`${g$(ECHO_CASES[i].title)}: ${g$(ECHO_CASES[i].story)}`,()=>{state[i].picked=[];at=i;clipAt=0;openTab('cases')})))));
+  if(review.clips.length){
+    const ids=ECHO_QUIZ.map((q,i)=>review.clips.includes(q.src)?i:-1).filter(i=>i>=0);
+    const count=VIEWS.map(v=>[v,ids.filter(i=>ECHO_QUIZ[i].view===v).length]).filter(x=>x[1]).map(([v,n])=>`${v} ${n}`).join(', ');
+    work.push(el('h3',{textContent:tr('Views','View')}),el('p',{textContent:count}),
+      el('div',{className:'row'},button(tr(`Retry ${ids.length} clips`,`Ulangi ${ids.length} klip`),()=>{newQuiz(ids);openTab('quiz')},{className:'primary'})));
+  }
+  work.push(el('div',{className:'q'},button(tr('Delete history','Hapus riwayat'),()=>{
+    if(!confirm(tr('Delete the review list?','Hapus daftar ulang?')))return;
+    review={cases:[],clips:[]};try{localStorage.removeItem('echo-review')}catch{}render()})));
+  return work;
+}
+
+function render(){
+  if(tab==='quiz'&&!quiz)newQuiz(ECHO_QUIZ.map((_,i)=>i));
+  document.documentElement.lang=tr('en','id');
+  $('#back').textContent=tr('Back to the simulator','Kembali ke simulator');$('#title').textContent=tr('Echo video practice','Latihan video echo');
+  $('#lang').textContent=tr('Bahasa Indonesia','English');
+  const n=review.cases.length+review.clips.length;
+  $('#tabs').replaceChildren(...[['cases',tr('Cases','Kasus')],['quiz',tr('View quiz','Kuis view')],['review',tr('Review','Ulang')+(n?` (${n})`:'')]]
+    .map(([t,text])=>button(text,()=>{if(t!==tab)openTab(t)},{ariaPressed:t===tab})));
+  $('#tags').textContent=tab==='cases'?tr('Pilot set. Real recordings; the clinical stories and all measurements are invented for practice. Not reviewed by a doctor. Not for patient care.',
+      'Set percobaan. Rekaman asli; cerita klinis dan semua angka pengukuran dibuat untuk latihan. Belum ditinjau dokter. Bukan untuk perawatan pasien.')
+    :tr('Real recordings; view names follow the source. Not reviewed by a doctor. Not for patient care.','Rekaman asli; nama view mengikuti sumber. Belum ditinjau dokter. Bukan untuk perawatan pasien.');
+  $('#cases').hidden=tab!=='cases';
+  $('#cases').replaceChildren(...ECHO_CASES.map((k,i)=>{
+    const score=state[i].picked.filter((p,j)=>p===k.questions[j].answer).length, full=state[i].picked.length===k.questions.length;
+    return button(g$(k.title)+(full?` · ${score}/${k.questions.length}`:''),()=>{if(i!==at){at=i;clipAt=0;go()}},{ariaPressed:i===at})}));
+  $('#player').hidden=!clip();$('main').classList.toggle('solo',!clip());
+  $('#clips').replaceChildren(...(tab==='cases'?ECHO_CASES[at].clips.map((_,i)=>button(`${tr('Clip','Klip')} ${i+1}`,()=>{clipAt=i;go()},{ariaPressed:i===clipAt})):[]));
+  $('#credit').textContent=tr('Clips: CardioNetworks ECHOpedia via Wikimedia Commons, CC BY-SA 3.0, converted to MP4 (recording date removed where shown).',
+    'Klip: CardioNetworks ECHOpedia lewat Wikimedia Commons, CC BY-SA 3.0, diubah ke MP4 (tanggal rekam dihapus bila ada).');
+  $('#work').replaceChildren(...(tab==='cases'?caseWork():tab==='quiz'?quizWork():reviewWork()));showFrame();
 }
 $('#lang').onclick=()=>{ID=!ID;try{localStorage.setItem('echo-lang',ID?'id':'en')}catch{}render()};
-render();load();
+go();
 </script>

@@ -16,7 +16,7 @@ const read = (p) => fs.readFileSync(at(p), 'utf8');
 const die = (m) => { console.error('BUILD FAILED: ' + m); process.exit(1); };
 
 const media = fs.readdirSync(at('echo-media')).sort().map((f) => `echo-media/${f}`);
-const pages = ['echo.html', 'echo-cases.html', 'echo-cases.js', 'echo-guides.js'];
+const pages = ['echo.html', 'echo-cases.html', 'echo-cases.js', 'echo-guides.js', 'echo-quiz.js'];
 // case videos are not precached: the service worker keeps each one after it has been played
 const clips = fs.readdirSync(at('echo-cases')).sort().map((f) => `echo-cases/${f}`);
 const offline = [...pages, ...media], ours = [...offline, ...clips];
@@ -35,7 +35,7 @@ let home = read(`assets/${homeName}`);
     + 'e.jsx("span",{className:"mc-mode-art","aria-hidden":"true",children:e.jsx(j,{name:"pulse",size:44,strokeWidth:2.2})}),'
     + 'e.jsx("span",{className:"mc-mode-eyebrow",children:"Echo"}),'
     + 'e.jsx("span",{className:"mc-mode-title",children:"Echo probe trainer"}),'
-    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Plus reading guides and a few real video cases. In English or Indonesian."}),'
+    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Plus reading guides, real video cases and a view quiz. In English or Indonesian."}),'
     + 'e.jsxs("span",{className:"mc-mode-foot",children:[e.jsx("span",{style:{flex:1}}),e.jsx("span",{className:"mc-mode-go","aria-hidden":"true",children:e.jsx(j,{name:"arrow",size:20})})]})]})}';
   if (added) {                        // rewrite the card in place, so a change of its text reaches the bundle
     const old = home.match(/function EchoLink\(\)\{[\s\S]*?(?=function SimulatorLink\(\)\{)/);
