@@ -182,6 +182,28 @@ const ECHO_GUIDES = (() => {
         ['A small error in LVOT diameter is squared in the valve area.', 'Kesalahan kecil diameter LVOT menjadi kuadrat pada luas katup.'],
       ],
     },
+    'Subcostal IVC': {
+      probe: ['From the subcostal 4-chamber view, keep the RA in the middle of the sector and rotate about 90 degrees (a little more in this model) counter-clockwise until the index marker points to the patient\'s head.', 'Dari subcostal 4C, pertahankan RA di tengah sektor lalu putar sekitar 90 derajat (sedikit lebih pada model ini) berlawanan arah jarum jam sampai penanda mengarah ke kepala pasien.'],
+      see: ['Liver near the probe, the IVC running along its length into the RA, and a hepatic vein joining it just before the RA.', 'Hati dekat probe, IVC memanjang menuju RA, dan vena hepatika yang bermuara tepat sebelum RA.'],
+      measure: [
+        ['Diameter at end-expiration, 0.5-3.0 cm from the RA junction, at right angles to the long axis of the vein.', 'Diameter pada akhir ekspirasi, 0,5-3,0 cm dari muara RA, tegak lurus sumbu panjang vena.'],
+        ['Collapse with a sniff (quiet breathing if a sniff is not possible): (largest - smallest) / largest. M-mode helps.', 'Kolaps saat sniff (napas biasa bila tidak bisa sniff): (terbesar - terkecil) / terbesar. M-mode membantu.'],
+      ],
+      tables: [{ title: ['Estimated right atrial pressure', 'Perkiraan tekanan atrium kanan'], ref: 'right',
+        note: ['Not valid for this purpose during positive-pressure ventilation. A dilated IVC can be normal in young healthy adults and athletes.', 'Tidak dapat dipakai untuk ini pada ventilasi tekanan positif. IVC lebar bisa normal pada dewasa muda sehat dan atlet.'],
+        head: ['IVC', ['Collapse with sniff', 'Kolaps saat sniff'], 'RAP'],
+        rows: [
+          [['2.1 cm or less', '2,1 cm atau kurang'], ['50% or more', '50% atau lebih'], '3 mmHg (0-5)'],
+          [['2.1 cm or less', '2,1 cm atau kurang'], ['less than 50%', 'kurang dari 50%'], '8 mmHg (5-10)'],
+          [['more than 2.1 cm', 'lebih dari 2,1 cm'], ['50% or more', '50% atau lebih'], '8 mmHg (5-10)'],
+          [['more than 2.1 cm', 'lebih dari 2,1 cm'], ['less than 50%', 'kurang dari 50%'], '15 mmHg (10-20)'],
+        ] }],
+      pitfalls: [
+        ['The vein moving out of the plane with breathing looks like collapse: check the long axis stays in view.', 'Vena yang bergeser keluar bidang saat bernapas tampak seperti kolaps: pastikan sumbu panjangnya tetap terlihat.'],
+        ['An oblique cut underestimates the diameter.', 'Potongan miring membuat diameter terlalu kecil.'],
+        ['Do not mistake the aorta for the IVC: the aorta is pulsatile, thicker-walled, to the patient\'s left, and does not join the RA.', 'Jangan tertukar dengan aorta: aorta berdenyut, dindingnya lebih tebal, di sisi kiri pasien, dan tidak bermuara ke RA.'],
+      ],
+    },
     'Subcostal 4C': {
       probe: ['Below the xiphoid, patient supine with knees bent. Index marker toward the patient\'s left; press gently and tilt up under the ribs.', 'Di bawah xiphoid, pasien telentang dengan lutut ditekuk. Penanda ke arah kiri pasien; tekan lembut dan arahkan ke atas di bawah iga.'],
       see: ['Liver near the probe, then RV free wall, RV, RA, interatrial septum (seen face-on), LV and LA, pericardium.', 'Hati dekat probe, lalu dinding bebas RV, RV, RA, septum interatrium (tegak lurus berkas), LV dan LA, perikardium.'],
