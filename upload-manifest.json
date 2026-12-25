@@ -1,20 +1,21 @@
 {
  "about": "Every file of this site with its size in bytes, written last by the build. Settings > Check this site's files compares the published site with `files`. `hidden` are repository files (not part of the site). See UPLOAD-CHECKLIST.txt.",
  "counts": {
-  "total": 78,
+  "total": 84,
   "assets": 53,
   "data": 14,
-  "top": 11,
-  "hidden": 3
+  "top": 12,
+  "hidden": 3,
+  "echo-media": 5
  },
  "files": [
   {
    "path": "README.md",
-   "size": 6229
+   "size": 6970
   },
   {
    "path": "UPLOAD-CHECKLIST.txt",
-   "size": 1839
+   "size": 1943
   },
   {
    "path": "assets/AnswerOption-DabghQu5.js",
@@ -74,7 +75,7 @@
   },
   {
    "path": "assets/HomeScreen-DCScIRz6.js",
-   "size": 10826
+   "size": 11644
   },
   {
    "path": "assets/LibraryScreen-DDy8Xayj.js",
@@ -285,6 +286,30 @@
    "size": 44208
   },
   {
+   "path": "echo-media/a4c.jpg",
+   "size": 25455
+  },
+  {
+   "path": "echo-media/plax.jpg",
+   "size": 24697
+  },
+  {
+   "path": "echo-media/psax-pap.jpg",
+   "size": 23312
+  },
+  {
+   "path": "echo-media/subcostal.jpg",
+   "size": 24427
+  },
+  {
+   "path": "echo-media/suprasternal.jpg",
+   "size": 23532
+  },
+  {
+   "path": "echo.html",
+   "size": 123288
+  },
+  {
    "path": "icon-192.png",
    "size": 4936
   },
@@ -310,7 +335,7 @@
   },
   {
    "path": "sw.js",
-   "size": 5940
+   "size": 6108
   },
   {
    "path": "terms.html",
