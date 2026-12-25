@@ -77,7 +77,7 @@ let at=0, clipAt=0, tab=location.hash==='#quiz'?'quiz':'cases';
 // answers per case, in memory only: picked[question] = chosen option index; order[question] = shuffled option indexes
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const state=ECHO_CASES.map(c=>({picked:[],order:c.questions.map(q=>shuffle(q.options.map((_,i)=>i)))}));
-const VIEWS=['PLAX','PSAX','A4C','A2C','A3C','Subcostal','Suprasternal'];
+const VIEWS=['PLAX','PSAX','A4C','A2C','A3C','Subcostal 4C','Subcostal IVC','Suprasternal'];
 // a quiz session: clip indexes in random order, the current one, and the view chosen for each answered clip
 let quiz=null;
 const newQuiz=ids=>{quiz={ids:shuffle(ids),i:0,chosen:[],done:false}};

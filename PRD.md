@@ -3,7 +3,7 @@
 
 Status: Draf · Diperbarui: 2026-12-25
 
-Sudah dirilis: simulator probe (F3, sebagian) sebagai `echo.html`. F4 (Inggris dengan tombol Indonesia) berlaku untuk halaman simulator. F1 (panduan baca, tab Guide, isi di `echo-guides.js`) sudah dibuat, belum ditinjau kardiolog; nilai stenosis mitral bersumber ACC/AHA 2020, bukan ASE/EACVI/ESC. F2 baru percobaan 4 kasus (`echo-cases.html`), belum ditinjau kardiolog. F5 (kuis view, 30 klip) dan F6 (daftar ulang) sudah dibuat, label view mengikuti sumber dan belum ditinjau kardiolog.
+Sudah dirilis: simulator probe (F3, sebagian) sebagai `echo.html`. F4 (Inggris dengan tombol Indonesia) berlaku untuk halaman simulator. F1 (panduan baca, tab Guide, isi di `echo-guides.js`) sudah dibuat, belum ditinjau kardiolog; nilai stenosis mitral bersumber ACC/AHA 2020, bukan ASE/EACVI/ESC. F2 baru percobaan 4 kasus (`echo-cases.html`), belum ditinjau kardiolog. F5 (kuis view, 34 klip, termasuk IVC) dan F6 (daftar ulang) sudah dibuat, label view mengikuti sumber dan belum ditinjau kardiolog.
 
 ## 1. Masalah dan pengguna
 **Pengguna:** PPDS kardiologi yang belajar lewat CV Mastery, di HP atau laptop.

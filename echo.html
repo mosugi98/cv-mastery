@@ -227,7 +227,7 @@ const ZERO={rot:0,tilt:0,rock:0,su:0,sv:0};
 const VIEWS={
   PLAX:{w:'par',rot:0,tilt:0}, 'PSAX (katup aorta)':{w:'par',rot:68,tilt:14}, 'PSAX (papilaris)':{w:'par',rot:90,tilt:-20,su:-1.2},
   A4C:{w:'api',rot:0,tilt:0,rock:-5}, A2C:{w:'api',rot:-60,tilt:-4}, A3C:{w:'api',rot:-112,tilt:-3},
-  'Subcostal 4C':{w:'sub',rot:0,tilt:0}, Suprasternal:{w:'sup',rot:0,tilt:0},
+  'Subcostal 4C':{w:'sub',rot:0,tilt:0}, 'Subcostal IVC':{w:'sub',rot:-112,tilt:20,rock:-9}, Suprasternal:{w:'sup',rot:0,tilt:0},
 };
 // short name, group, what to look for, tint of the "what you see" line
 const INFO={
@@ -238,12 +238,13 @@ const INFO={
   A2C:['A2C',['Only the LV, mitral valve and LA','Hanya LV, katup mitral, dan LA']],
   A3C:['A3C',['LV, mitral valve, LA, LV outflow tract and aortic valve','LV, katup mitral, LA, jalan keluar LV, dan katup aorta']],
   'Subcostal 4C':['Subcostal 4C',['Liver next to the probe, then all four chambers','Hati di dekat probe, lalu empat ruang jantung']],
+  'Subcostal IVC':['Subcostal IVC',['IVC along its length through the liver into the RA, hepatic vein joining it; it narrows on inspiration','IVC memanjang menembus hati menuju RA, vena hepatika bermuara ke dalamnya; menyempit saat inspirasi']],
   Suprasternal:['Suprasternal',['Aortic arch with its branches, right pulmonary artery below it','Arkus aorta dengan cabangnya, arteri pulmonalis kanan di bawahnya']],
 };
 const WNAME={par:['Parasternal','Parasternal'],api:['Apical','Apikal'],sub:['Subcostal','Subkostal'],sup:['Suprasternal','Suprasternal']};
 const wn=w=>tr(...WNAME[w]);
 const CTRL=[['rot',['Rotation','Rotasi'],['turn the probe on its axis','putar probe pada porosnya'],'°',-180,180,1],['tilt',['Tilt','Tilt'],['raise or lower the probe tail','angkat atau turunkan ekor probe'],'°',-45,45,1],['rock',['Rock','Rock'],['rock toward the marker','goyang searah marker'],'°',-30,30,1],['su',['Slide A','Geser A'],['along the starting marker line','searah marker awal'],'cm',-3,3,.1],['sv',['Slide B','Geser B'],['sideways','menyamping'],'cm',-3,3,.1]];
-const S={w:'api',...ZERO,...VIEWS.A4C,mode:0,frozen:false,target:'',phase:0,practice:false};
+const S={w:'api',...ZERO,...VIEWS.A4C,mode:0,frozen:false,target:'',phase:0,practice:false,insp:0};
 let fly=null;                                         // pose while the probe is in the air between two windows
 
 function pose(s){
@@ -264,7 +265,7 @@ const gl=$('#echo').getContext('webgl',{preserveDrawingBuffer:true,antialias:fal
 const HALF=40, HR=67; let BEAMS=256, SAMPLES=512;
 const DERIV=gl.getExtension('OES_standard_derivatives');
 const MODEL=parts=>(DERIV?'#extension GL_OES_standard_derivatives : enable\n':'')+(parts?'#define PARTS\n':'')+`precision highp float;
-uniform vec3 P,D,L; uniform float depth,sys,mvo,avo,win,seed; uniform sampler2D noiseT;
+uniform vec3 P,D,L; uniform float depth,sys,mvo,avo,insp,win,seed; uniform sampler2D noiseT;
 int gId;                                           // for the anatomy colour mode
 int gPart;                                         // for the on-image labels
 // two independent smooth 3D noises from one fetch (z slices are packed as texture offsets)
@@ -331,7 +332,7 @@ vec2 tissue(vec3 p,float r,float beam,out vec3 m){
   vec3 T=vec3(3.45,1.5,7.55), tn=vec3(0.,.4,-.9165); vec3 tr=p-T; float th=dot(tr,tn), tR=length(tr-tn*th);
   float ra=ell(p-vec3(3.75,.45,9.8),vec3(2.7,2.25,2.3)+.15*sys);
   ra=smin(ra,max(tR-1.55,abs(th+.7)-.7),.6);
-  ra=smin(ra,cap(p,vec3(4.4,-.8,9.2),vec3(7.6,-5.4,5.6),.70,.80)+(win==1.?1.6:0.),.5);
+  ra=smin(ra,cap(p,vec3(4.4,-.8,9.2),vec3(7.6,-5.4,5.6),.70,.80)+(win==1.?1.6:win==2.?.48*insp-.08:0.),.5);   // the IVC narrows on inspiration
   ra=max(ra,th);
   float ias=dot(p-vec3(1.95,.1,9.8),vec3(.94,.2,-.12))+nl.y*.12+.18*sin(p.z*1.1);
   float iasT=.03+.09*smoothstep(.35,1.4,abs(p.z-10.1));
@@ -356,6 +357,8 @@ vec2 tissue(vec3 p,float r,float beam,out vec3 m){
   float cs=min(cap(p,vec3(-1.9,-3.0,8.5),vec3(.7,-3.35,8.4),.20,.27),cap(p,vec3(.7,-3.35,8.4),vec3(2.7,-1.9,8.3),.27,.36));
   float left=min(min(max(lv,-pap),lvot),min(la,min(ao,min(arch,dao)))), right=min(min(max(rv,-band),min(ra,cs)),pa);
   right=min(right,vein);
+  float hv=9.; if(win==2.) hv=cap(p,vec3(5.30,-2.09,8.19),vec3(7.21,-1.50,5.61),.62,.44)+.14*insp;      // hepatic vein joining the IVC
+  right=min(right,hv);
   float blood=min(left,right);
   float muscle=min(lvO,rv-.36);
   float thin=min(min(la,ra)-.17,min(min(ao,arch)-.17,min(pa-.14,dao-.15)));
@@ -479,6 +482,7 @@ vec2 tissue(vec3 p,float r,float beam,out vec3 m){
   if(tvd<.11&&blood<.12)pid=23;
   if(mv<.11&&blood<.12){ vec2 hp=vec2(-.1,-1.45)+mu*H; pid=hp.y>-.55-.09*hp.x?21:22; }   // which side of the commissures it hinges on
   if(vein<.03)pid=42;
+  if(hv<.03&&min(ra,la)>-.05)pid=43;
   if(lung>.55)pid=0;
   gPart=pid;
 #endif
@@ -581,7 +585,7 @@ let lastKey='';
 const wez=a=>[.866*a[0]-.5*a[1],.5*a[0]+.866*a[1],a[2]];
 function setModel(g,q){gl.useProgram(g.p);gl.uniform3fv(g.u('P'),wez(q.P));gl.uniform3fv(g.u('D'),wez(q.d));gl.uniform3fv(g.u('L'),wez(q.l));
   gl.uniform1f(g.u('depth'),q.depth);gl.uniform1f(g.u('sys'),contraction(S.phase));gl.uniform1f(g.u('mvo'),mitralOpen(S.phase));
-  gl.uniform1f(g.u('avo'),aorticOpen(S.phase));gl.uniform1f(g.u('win'),'par api sub sup'.split(' ').indexOf(S.w));gl.uniform1i(g.u('noiseT'),0)}
+  gl.uniform1f(g.u('avo'),aorticOpen(S.phase));gl.uniform1f(g.u('insp'),S.insp);gl.uniform1f(g.u('win'),'par api sub sup'.split(' ').indexOf(S.w));gl.uniform1i(g.u('noiseT'),0)}
 function drawEcho(bare){
   const q=(!bare&&fly)||pose(S), model=g=>setModel(g,q);
   bind(0,noiseTex);
@@ -1149,7 +1153,7 @@ const PARTS=new Map([
   [29,['Ant wall','Anterior wall',['Front wall of the LV, usually LAD territory. Assess systolic thickening.','Dinding depan LV, umumnya wilayah LAD. Nilai penebalannya saat sistol.'],1]],
   [32,['Inf wall','Inferior wall',['Lower wall of the LV, usually RCA territory. Assess systolic thickening.','Dinding bawah LV, umumnya wilayah RCA. Nilai penebalannya saat sistol.'],1]],
   [2,['LVOT','Left ventricular outflow tract',['LV outflow just below the aortic valve. Look for narrowing, for example from a bulging septum.','Jalan keluar LV tepat di bawah katup aorta. Lihat apakah menyempit, misalnya oleh septum yang menonjol.'],2]],
-  [17,['IVC','Inferior vena cava',['Large vein entering the RA from below. Its diameter and collapse with breathing are used to estimate RA pressure.','Vena besar yang masuk RA dari bawah. Diameter dan kolapsnya saat napas dipakai memperkirakan tekanan RA.'],2]],
+  [17,['IVC','Inferior vena cava',['Large vein entering the RA from below. Its diameter and collapse with breathing are used to estimate RA pressure.','Vena besar yang masuk RA dari bawah. Diameter dan kolapsnya saat napas dipakai memperkirakan tekanan RA.'],1]],
   [33,['Apex','LV apex',['Tip of the LV. Look for akinesia or thrombus, and beware a foreshortened apex.','Ujung LV. Cari akinesia atau trombus, dan waspadai apeks yang terpotong (foreshortening).'],2]],
   [34,['RV wall','RV free wall',['Free wall of the RV. Assess thickness, motion, and collapse if there is an effusion.','Dinding bebas RV. Nilai tebal dan geraknya, serta kolaps bila ada efusi.'],2]],
   [38,['Mod band','Moderator band',['Muscle band inside the RV near the apex. A normal structure, not a thrombus; it helps identify the RV.','Pita otot di dalam RV dekat apeks. Struktur normal, jangan dikira trombus; membantu mengenali RV.'],2]],
@@ -1159,6 +1163,7 @@ const PARTS=new Map([
   [18,['CS','Coronary sinus',['Cardiac vein in the back groove between LA and LV, draining into the RA. If it looks large, look for the cause.','Vena jantung di alur belakang antara LA dan LV, bermuara ke RA. Bila tampak besar, cari penyebabnya.'],2]],
   [16,['LPA','Left pulmonary artery',['Branch to the left lung. Often hard to see in full.','Cabang arteri pulmonalis ke paru kiri. Sering sulit terlihat utuh.'],2]],
 ]);
+PARTS.set(43,['HV','Hepatic vein',['Drains the liver into the IVC just below the RA. The IVC diameter is measured just beyond this junction, on the liver side of the RA.','Mengalirkan darah hati ke IVC tepat di bawah RA. Diameter IVC diukur di dekat muara ini, pada sisi hati dari RA.'],1]);
 const FIRST={sup:[9,10,11,12,15,13],sub:[40]};
 const RANK=[...PARTS.keys()], VALVE=new Set([21,22,23,24,25,26,27,41]);
 const IW=192, IH=156, rgba=new Uint8Array(IW*IH*4), ids=new Uint8Array(IW*IH), dist=new Uint16Array(IW*IH);
@@ -1178,7 +1183,7 @@ function drawIds(){
 }
 function readIds(samePose){
   gl.bindFramebuffer(gl.FRAMEBUFFER,idT.f);gl.readPixels(0,0,IW,IH,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
-  const area=new Uint32Array(42),sx=new Float64Array(42),sy=new Float64Array(42),deep=new Uint16Array(42);
+  const area=new Uint32Array(44),sx=new Float64Array(44),sy=new Float64Array(44),deep=new Uint16Array(44);
   for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)ids[y*IW+x]=rgba[((IH-1-y)*IW+x)*4];
   for(let i=0;i<ids.length;i++)if(INNER[i])area[ids[i]]++;
   // cusps are named one by one only on a short-axis cut of the aorta; otherwise it is just the valve
@@ -1195,7 +1200,7 @@ function readIds(samePose){
   for(let i=ids.length-IW-1;i>=0;i--)if(dist[i])dist[i]=Math.min(dist[i],dist[i+1]+3,dist[i+IW]+3,dist[i+IW+1]+4,dist[i+IW-1]+4);
   area.fill(0);
   for(let i=0;i<ids.length;i++){const v=ids[i];if(!v||!INNER[i])continue;area[v]++;sx[v]+=i%IW;sy[v]+=i/IW|0;if(dist[i]>deep[v])deep[v]=dist[i]}
-  const want=[],best=new Float32Array(42).fill(-1e9),at=new Int32Array(42);
+  const want=[],best=new Float32Array(44).fill(-1e9),at=new Int32Array(44);
   for(const v of PARTS.keys()){const k=MARK.found.has(v)?.5:1;                // a name already shown stays a bit longer
     if(S.w==='sup'&&VALVE.has(v)||S.w==='par'&&(v===33||v===9))continue;      // valves: too faint from the neck. Parasternal: no true apex, only slivers of arch
     if(VALVE.has(v)?area[v]>=8*k:area[v]>=(v===35?25:45)*k&&deep[v]>=(v===39||v===35?3:6)*k)want[v]=MARK.found.get(v)||{cx:sx[v]/area[v],cy:sy[v]/area[v]}}
@@ -1473,7 +1478,8 @@ function thumbnail(){const v=todo.shift(),keep={...S};Object.assign(S,ZERO,VIEWS
 let last=performance.now(),n=0,mark=last;
 function tick(now){
   if(tween)stepMotion(now);
-  if(!S.frozen)S.phase=(S.phase+Math.min(now-last,100)/900)%1;
+  if(!S.frozen){S.phase=(S.phase+Math.min(now-last,100)/900)%1;
+    const b=(now/4000)%1;S.insp=b<.35?Math.sin(b/.35*Math.PI)**2:0}           // one breath every 4 s
   if(todo.length&&!tween)thumbnail();
   if(!S.frozen||dirty){
     if($('#echo').style.opacity!=='0')drawEcho();

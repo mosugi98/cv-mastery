@@ -1,13 +1,13 @@
 {
  "about": "Every file of this site with its size in bytes, written last by the build. Settings > Check this site's files compares the published site with `files`. `hidden` are repository files (not part of the site). See UPLOAD-CHECKLIST.txt.",
  "counts": {
-  "total": 118,
+  "total": 122,
   "assets": 53,
   "data": 14,
   "top": 16,
   "hidden": 3,
   "echo-media": 5,
-  "echo-cases": 30
+  "echo-cases": 34
  },
  "files": [
   {
@@ -288,7 +288,7 @@
   },
   {
    "path": "echo-cases.html",
-   "size": 16138
+   "size": 16157
   },
   {
    "path": "echo-cases.js",
@@ -415,8 +415,24 @@
    "size": 111786
   },
   {
+   "path": "echo-cases/q-19.mp4",
+   "size": 132832
+  },
+  {
+   "path": "echo-cases/q-20.mp4",
+   "size": 74184
+  },
+  {
+   "path": "echo-cases/q-21.mp4",
+   "size": 70769
+  },
+  {
+   "path": "echo-cases/q-22.mp4",
+   "size": 112589
+  },
+  {
    "path": "echo-guides.js",
-   "size": 27128
+   "size": 29816
   },
   {
    "path": "echo-media/a4c.jpg",
@@ -440,11 +456,11 @@
   },
   {
    "path": "echo-quiz.js",
-   "size": 5888
+   "size": 6743
   },
   {
    "path": "echo.html",
-   "size": 137832
+   "size": 138823
   },
   {
    "path": "icon-192.png",
