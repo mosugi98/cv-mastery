@@ -22,19 +22,26 @@ const ours = ['echo.html', ...media];
 const homeName = fs.readdirSync(at('assets')).find((f) => /^HomeScreen-[A-Za-z0-9_-]+\.js$/.test(f));
 if (!homeName) die('assets/HomeScreen-*.js not found');
 let home = read(`assets/${homeName}`);
-if (!home.includes('function EchoLink()')) {
+{
   const once = (needle, replacement) => {
     if (home.split(needle).length !== 2) die(`anchor must occur exactly once: ${needle}`);
     home = home.replace(needle, () => replacement);
   };
+  const added = home.includes('function EchoLink()');
   const card = 'function EchoLink(){return e.jsxs("a",{href:"./echo.html",className:"mc-mode !max-w-none",style:{"--m":"var(--ink-muted)","--m-soft":"var(--line)","--m-deep":"var(--line-strong)"},children:['
     + 'e.jsx("span",{className:"mc-mode-art","aria-hidden":"true",children:e.jsx(j,{name:"pulse",size:44,strokeWidth:2.2})}),'
     + 'e.jsx("span",{className:"mc-mode-eyebrow",children:"Echo"}),'
     + 'e.jsx("span",{className:"mc-mode-title",children:"Echo probe trainer"}),'
-    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Simulated images, in Indonesian."}),'
+    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Simulated images, in English or Indonesian."}),'
     + 'e.jsxs("span",{className:"mc-mode-foot",children:[e.jsx("span",{style:{flex:1}}),e.jsx("span",{className:"mc-mode-go","aria-hidden":"true",children:e.jsx(j,{name:"arrow",size:20})})]})]})}';
-  once('function SimulatorLink(){', card + 'function SimulatorLink(){');
-  once('e.jsx("li",{children:e.jsx(SimulatorLink,{})})', 'e.jsx("li",{children:e.jsx(SimulatorLink,{})}),e.jsx("li",{children:e.jsx(EchoLink,{})})');
+  if (added) {                        // rewrite the card in place, so a change of its text reaches the bundle
+    const old = home.match(/function EchoLink\(\)\{[\s\S]*?(?=function SimulatorLink\(\)\{)/);
+    if (!old) die('EchoLink card not found before SimulatorLink');
+    home = home.replace(old[0], () => card);
+  } else {
+    once('function SimulatorLink(){', card + 'function SimulatorLink(){');
+    once('e.jsx("li",{children:e.jsx(SimulatorLink,{})})', 'e.jsx("li",{children:e.jsx(SimulatorLink,{})}),e.jsx("li",{children:e.jsx(EchoLink,{})})');
+  }
   fs.writeFileSync(at('assets', homeName), home);
 }
 

@@ -36,7 +36,7 @@ The home screen has a *Patient simulator* card, beside *ECG animations*. It open
 
 The home screen has an *Echo probe trainer* card. It opens `echo.html`: move a probe around a 3D heart and find the standard
 transthoracic views, with labels on the image. The images are **simulated** from a simplified model of a normal heart, the text is
-in Indonesian, and the anatomy has **not been reviewed by a doctor**. The page is one file with no libraries; it works offline after
+in English with a button that switches to Indonesian, and the anatomy has **not been reviewed by a doctor**. The page is one file with no libraries; it works offline after
 the first visit. The reference frames in `echo-media/` are from CardioNetworks ECHOpedia (CC BY-SA 3.0), credited on the page.
 
 After changing `echo.html` or `echo-media/`, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to

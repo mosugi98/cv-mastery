@@ -2,11 +2,11 @@
 <!-- Echo probe simulator of CARDIO PPDS MASTER. One self-contained page: no libraries, no requests except the
      comparison stills in echo-media/. Renderer: tissue model -> polar acquisition -> point spread + speckle ->
      persistence -> scan conversion. The anatomy is hand built and has not been reviewed by a cardiologist. -->
-<html lang="id">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulator probe echo - CARDIO PPDS MASTER</title>
-<meta name="description" content="Latihan orientasi probe echo transtorakal dengan gambar simulasi (alat bantu belajar, bukan untuk perawatan pasien).">
+<title>Echo probe trainer - CARDIO PPDS MASTER</title>
+<meta name="description" content="Transthoracic echo probe orientation practice with simulated images (a study aid, not for patient care).">
 <meta name="theme-color" content="#0c1014">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <style>
@@ -151,50 +151,55 @@
 </style>
 <div class="wrap">
 <header>
-  <a class="back" href="./index.html">Kembali ke CARDIO PPDS MASTER</a>
-  <h1>Latihan probe echo</h1>
-  <div class="tags"><span>Simulated image</span><span>Jantung normal</span><span>Belum ditinjau dokter</span><span>Alat bantu belajar, bukan untuk perawatan pasien</span></div>
-  <div class="tabs" role="group" aria-label="Pilih cara belajar"><button id="tExplore" aria-pressed="true">Jelajah</button><button id="tPractice" aria-pressed="false">Latihan</button></div>
+  <a class="back" href="./index.html" data-id="Kembali ke CARDIO PPDS MASTER">Back to CARDIO PPDS MASTER</a>
+  <button id="lang" lang="id">Bahasa Indonesia</button>
+  <h1 data-id="Latihan probe echo">Echo probe practice</h1>
+  <div class="tags"><span>Simulated image</span><span data-id="Jantung normal">Normal heart</span><span data-id="Belum ditinjau dokter">Not reviewed by a doctor</span><span data-id="Alat bantu belajar, bukan untuk perawatan pasien">Study aid, not for patient care</span></div>
+  <div class="tabs" role="group" aria-label="Choose how to study" data-id-aria="Pilih cara belajar"><button id="tExplore" aria-pressed="true" data-id="Jelajah">Explore</button><button id="tPractice" aria-pressed="false" data-id="Latihan">Practice</button></div>
 </header>
-<nav class="views" id="views" aria-label="Pilih view"></nav>
-<section id="practice" hidden aria-label="Latihan">
-  <ol class="steps"><li><b>1</b>Pilih target</li><li><b>2</b>Gerakkan probe</li><li><b>3</b>View cocok</li></ol>
-  <div class="guide"><p id="result" role="status" aria-live="polite"></p><button id="hint">Petunjuk</button><button id="solve">Tunjukkan jawaban</button><button id="next" class="primary" hidden>Target berikutnya</button></div>
-  <div class="meter" id="meter" role="progressbar" aria-label="Kedekatan dengan target" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<nav class="views" id="views" aria-label="Choose a view" data-id-aria="Pilih view"></nav>
+<section id="practice" hidden aria-label="Practice" data-id-aria="Latihan">
+  <ol class="steps"><li><b>1</b><span data-id="Pilih target">Pick a target</span></li><li><b>2</b><span data-id="Gerakkan probe">Move the probe</span></li><li><b>3</b><span data-id="View cocok">View matched</span></li></ol>
+  <div class="guide"><p id="result" role="status" aria-live="polite"></p><button id="hint" data-id="Petunjuk">Hint</button><button id="solve" data-id="Tunjukkan jawaban">Show the answer</button><button id="next" class="primary" hidden data-id="Target berikutnya">Next target</button></div>
+  <div class="meter" id="meter" role="progressbar" aria-label="Closeness to the target" data-id-aria="Kedekatan dengan target" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 </section>
 <main>
-  <div class="slot" id="sEcho"><section class="panel" aria-label="Gambar echo">
-    <div class="head"><h2>Gambar echo</h2><button id="mLabel" aria-keyshortcuts="L" title="Tampilkan label struktur (tombol L)"></button><button class="icon" data-max></button></div>
-    <div class="screen" id="screen" tabindex="0" role="application" aria-label="Gambar echo simulasi. Panah kiri kanan memutar probe, panah atas bawah mengubah tilt, Enter memperbesar."><canvas id="echo" width="640" height="520"></canvas><canvas id="overlay" width="1280" height="1040"></canvas><canvas id="tint" width="192" height="156" aria-hidden="true"></canvas><div id="marks"><svg aria-hidden="true"></svg></div><div id="air" aria-hidden="true">Probe berpindah, belum ada kontak</div><div id="badge" aria-hidden="true">✓ View cocok</div></div>
-    <div id="chips" role="group" aria-label="Struktur di gambar ini" hidden><button id="quizBtn">Tebak struktur</button></div>
+  <div class="slot" id="sEcho"><section class="panel" aria-label="Echo image" data-id-aria="Gambar echo">
+    <div class="head"><h2 data-id="Gambar echo">Echo image</h2><button id="mLabel" aria-keyshortcuts="L" title="Show structure labels (L key)" data-id-title="Tampilkan label struktur (tombol L)"></button><button class="icon" data-max></button></div>
+    <div class="screen" id="screen" tabindex="0" role="application" aria-label="Simulated echo image. Left and right arrows rotate the probe, up and down arrows change tilt, Enter maximizes." data-id-aria="Gambar echo simulasi. Panah kiri kanan memutar probe, panah atas bawah mengubah tilt, Enter memperbesar."><canvas id="echo" width="640" height="520"></canvas><canvas id="overlay" width="1280" height="1040"></canvas><canvas id="tint" width="192" height="156" aria-hidden="true"></canvas><div id="marks"><svg aria-hidden="true"></svg></div><div id="air" aria-hidden="true" data-id="Probe berpindah, belum ada kontak">Moving the probe, no contact yet</div><div id="badge" aria-hidden="true" data-id="✓ View cocok">✓ View matched</div></div>
+    <div id="chips" role="group" aria-label="Structures in this image" data-id-aria="Struktur di gambar ini" hidden><button id="quizBtn" data-id="Tebak struktur">Name the structure</button></div>
     <div id="mini"><p aria-hidden="true"></p><button></button></div>
     <p id="caption"><b></b><span></span></p>
     <p id="part" aria-live="polite" hidden><b></b><i></i><span></span></p>
     <div id="quiz" hidden><p role="status" aria-live="polite"></p><div></div></div>
-    <div class="key" id="key" hidden><span><i style="background:#80121a"></i>Darah sisi kiri</span><span><i style="background:#1a337a"></i>Darah sisi kanan</span><span><i style="background:#c77366"></i>Otot jantung</span><span><i style="background:#fffff0"></i>Katup</span><span><i style="background:#e6994d"></i>Dinding pembuluh dan atrium</span><span><i style="background:#eddd99"></i>Perikardium</span></div>
-    <div class="bar"><button id="mAnat" aria-pressed="false">Warna anatomi</button><button id="freeze">Jeda</button><button id="real" aria-pressed="false">Rekaman asli</button></div>
-    <p class="note">Geser gambar untuk menggerakkan probe. Klik gambar untuk memperbesar atau memperkecil. Ketuk label untuk penjelasan (tombol L: tingkat label).</p>
+    <div class="key" id="key" hidden><span><i style="background:#80121a"></i><span data-id="Darah sisi kiri">Left-heart blood</span></span><span><i style="background:#1a337a"></i><span data-id="Darah sisi kanan">Right-heart blood</span></span><span><i style="background:#c77366"></i><span data-id="Otot jantung">Myocardium</span></span><span><i style="background:#fffff0"></i><span data-id="Katup">Valves</span></span><span><i style="background:#e6994d"></i><span data-id="Dinding pembuluh dan atrium">Vessel and atrial walls</span></span><span><i style="background:#eddd99"></i><span data-id="Perikardium">Pericardium</span></span></div>
+    <div class="bar"><button id="mAnat" aria-pressed="false" data-id="Warna anatomi">Anatomy colours</button><button id="freeze" data-id="Jeda">Pause</button><button id="real" aria-pressed="false" data-id="Rekaman asli">Real recording</button></div>
+    <p class="note" data-id="Geser gambar untuk menggerakkan probe. Klik gambar untuk memperbesar atau memperkecil. Ketuk label untuk penjelasan (tombol L: tingkat label).">Drag the image to move the probe. Click it to maximize or minimize. Tap a label for an explanation (L key: label level).</p>
   </section></div>
-  <div class="slot" id="sTorso"><section class="panel" aria-label="Posisi probe 3D">
-    <div class="head"><h2>Posisi probe pada jantung</h2><button class="icon" data-max></button></div>
-    <div class="seg" role="group" aria-label="Tampilan jantung 3D"><button data-h="solid" aria-pressed="true">Utuh</button><button data-h="glass" aria-pressed="false">Tembus</button><button data-h="cut" aria-pressed="false">Potong</button><button id="hNames" aria-pressed="true">Nama</button></div>
-    <div class="heartbox"><canvas id="torso" width="1080" height="800" tabindex="0" role="application" aria-label="Model jantung dan pembuluh besar 3D dengan probe. Panah memutar sudut pandang, Enter memperbesar."></canvas><canvas id="torsoOv" aria-hidden="true"></canvas><div id="hLoad">Menyiapkan model jantung…</div></div>
-    <p class="note">Geser probe untuk rotasi dan tilt. Geser area lain untuk memutar jantung. Potong membuang bagian di depan bidang echo, sehingga sayatannya sama dengan gambar echo. Model ilustrasi, belum ditinjau dokter.</p>
+  <div class="slot" id="sTorso"><section class="panel" aria-label="3D probe position" data-id-aria="Posisi probe 3D">
+    <div class="head"><h2 data-id="Posisi probe pada jantung">Probe position on the heart</h2><button class="icon" data-max></button></div>
+    <div class="seg" role="group" aria-label="3D heart display" data-id-aria="Tampilan jantung 3D"><button data-h="solid" aria-pressed="true" data-id="Utuh">Solid</button><button data-h="glass" aria-pressed="false" data-id="Tembus">See-through</button><button data-h="cut" aria-pressed="false" data-id="Potong">Cut</button><button id="hNames" aria-pressed="true" data-id="Nama">Names</button></div>
+    <div class="heartbox"><canvas id="torso" width="1080" height="800" tabindex="0" role="application" aria-label="3D model of the heart and great vessels with the probe. Arrows turn the view, Enter maximizes." data-id-aria="Model jantung dan pembuluh besar 3D dengan probe. Panah memutar sudut pandang, Enter memperbesar."></canvas><canvas id="torsoOv" aria-hidden="true"></canvas><div id="hLoad" data-id="Menyiapkan model jantung…">Preparing the heart model…</div></div>
+    <p class="note" data-id="Geser probe untuk rotasi dan tilt. Geser area lain untuk memutar jantung. Potong membuang bagian di depan bidang echo, sehingga sayatannya sama dengan gambar echo. Model ilustrasi, belum ditinjau dokter.">Drag the probe to rotate and tilt. Drag elsewhere to turn the heart. Cut removes everything in front of the echo plane, so the cut face matches the echo image. Illustrative model, not reviewed by a doctor.</p>
   </section></div>
-  <div class="slot" id="sCtl"><section class="panel" aria-label="Kendali probe">
-    <div class="head"><h2>Letak probe di dada</h2></div>
+  <div class="slot" id="sCtl"><section class="panel" aria-label="Probe controls" data-id-aria="Kendali probe">
+    <div class="head"><h2 data-id="Letak probe di dada">Probe position on the chest</h2></div>
     <div class="chest" id="chest"><svg viewBox="0 0 300 220" aria-hidden="true" fill="none" stroke="#33424f" stroke-width="2" stroke-linecap="round"><path d="M118 0c0 18-8 24-34 30C44 38 26 50 22 84l-6 60M182 0c0 18 8 24 34 30 40 8 58 20 62 54l6 60M52 96l10 124M248 96l-10 124"/><path d="M143 44h14l-2 88-5 14-5-14z" fill="#1d2731"/><g stroke="#28343f"><path d="M143 56Q100 46 76 74M143 74Q92 66 68 100M143 92Q94 88 68 126M143 112Q98 112 72 152M146 134Q110 142 84 180M157 56Q200 46 224 74M157 74Q208 66 232 100M157 92Q206 88 232 126M157 112Q202 112 228 152M154 134Q190 142 216 180"/></g><path d="M158 84c26-8 50 14 52 46-26 10-58 4-66-18-4-12 2-24 14-28z" fill="#6b2f3355" stroke="#8a4a4c"/></svg></div>
     <div id="sliders"></div>
-    <details id="more"><summary>Gerakan lain (rock dan geser)</summary></details>
+    <details id="more"><summary data-id="Gerakan lain (rock dan geser)">More movements (rock and slide)</summary></details>
   </section></div>
-  <div class="slot" id="sReal" hidden><section class="panel" aria-label="Rekaman asli">
-    <div class="head"><h2>Rekaman asli</h2><button class="icon" data-max></button></div>
+  <div class="slot" id="sReal" hidden><section class="panel" aria-label="Real recording" data-id-aria="Rekaman asli">
+    <div class="head"><h2 data-id="Rekaman asli">Real recording</h2><button class="icon" data-max></button></div>
     <img id="realImg" alt=""><p class="note" id="realNote"></p>
   </section></div>
 </main>
 </div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// English is the page language; the header button switches to Indonesian. Every visible string goes through tr().
+let ID=false; const tr=(en,id)=>ID?id:en;
+try{ID=localStorage.getItem('echo-lang')==='id'}catch{}
+{const l=new URLSearchParams(location.search).get('lang');if(l)ID=l==='id'}
 const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k), sub=(a,b)=>add(a,mul(b,-1));
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -214,17 +219,18 @@ const VIEWS={
 };
 // short name, group, what to look for, tint of the "what you see" line
 const INFO={
-  PLAX:['PLAX','RV di depan, septum, LV, katup mitral dan aorta, LA di belakang'],
-  'PSAX (katup aorta)':['PSAX aortic valve','Katup aorta di tengah, dikelilingi RA, RV, arteri pulmonalis, dan LA'],
-  'PSAX (papilaris)':['PSAX papillary','LV bulat dengan dua otot papilaris, RV berbentuk sabit'],
-  A4C:['A4C','Empat ruang jantung, apeks di atas'],
-  A2C:['A2C','Hanya LV, katup mitral, dan LA'],
-  A3C:['A3C','LV, katup mitral, LA, jalan keluar LV, dan katup aorta'],
-  'Subcostal 4C':['Subcostal 4C','Hati di dekat probe, lalu empat ruang jantung'],
-  Suprasternal:['Suprasternal','Arkus aorta dengan cabangnya, arteri pulmonalis kanan di bawahnya'],
+  PLAX:['PLAX',['RV in front, septum, LV, mitral and aortic valves, LA behind','RV di depan, septum, LV, katup mitral dan aorta, LA di belakang']],
+  'PSAX (katup aorta)':['PSAX aortic valve',['Aortic valve in the middle, surrounded by RA, RV, pulmonary artery and LA','Katup aorta di tengah, dikelilingi RA, RV, arteri pulmonalis, dan LA']],
+  'PSAX (papilaris)':['PSAX papillary',['Round LV with two papillary muscles, crescent-shaped RV','LV bulat dengan dua otot papilaris, RV berbentuk sabit']],
+  A4C:['A4C',['All four chambers, apex at the top','Empat ruang jantung, apeks di atas']],
+  A2C:['A2C',['Only the LV, mitral valve and LA','Hanya LV, katup mitral, dan LA']],
+  A3C:['A3C',['LV, mitral valve, LA, LV outflow tract and aortic valve','LV, katup mitral, LA, jalan keluar LV, dan katup aorta']],
+  'Subcostal 4C':['Subcostal 4C',['Liver next to the probe, then all four chambers','Hati di dekat probe, lalu empat ruang jantung']],
+  Suprasternal:['Suprasternal',['Aortic arch with its branches, right pulmonary artery below it','Arkus aorta dengan cabangnya, arteri pulmonalis kanan di bawahnya']],
 };
-const WNAME={par:'Parasternal',api:'Apikal',sub:'Subkostal',sup:'Suprasternal'};
-const CTRL=[['rot','Rotasi','putar probe pada porosnya','°',-180,180,1],['tilt','Tilt','angkat atau turunkan ekor probe','°',-45,45,1],['rock','Rock','goyang searah marker','°',-30,30,1],['su','Geser A','searah marker awal','cm',-3,3,.1],['sv','Geser B','menyamping','cm',-3,3,.1]];
+const WNAME={par:['Parasternal','Parasternal'],api:['Apical','Apikal'],sub:['Subcostal','Subkostal'],sup:['Suprasternal','Suprasternal']};
+const wn=w=>tr(...WNAME[w]);
+const CTRL=[['rot',['Rotation','Rotasi'],['turn the probe on its axis','putar probe pada porosnya'],'°',-180,180,1],['tilt',['Tilt','Tilt'],['raise or lower the probe tail','angkat atau turunkan ekor probe'],'°',-45,45,1],['rock',['Rock','Rock'],['rock toward the marker','goyang searah marker'],'°',-30,30,1],['su',['Slide A','Geser A'],['along the starting marker line','searah marker awal'],'cm',-3,3,.1],['sv',['Slide B','Geser B'],['sideways','menyamping'],'cm',-3,3,.1]];
 const S={w:'api',...ZERO,...VIEWS.A4C,mode:0,frozen:false,target:'',phase:0,practice:false};
 let fly=null;                                         // pose while the probe is in the air between two windows
 
@@ -593,7 +599,7 @@ function drawOverlay(q){
     if(d&&d%5===0&&x>28*z){c.fillStyle='#e8e29a';c.textAlign='right';c.fillText(d,x-11,y)}}
   c.textAlign='left';c.fillStyle='#f2e53a';font(16,'bold ');c.fillText('V',334,8+9*z);          // marker side = right of the screen
   const g=c.createLinearGradient(0,16,0,112);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(612,16,13,96);c.strokeStyle='#444';c.strokeRect(612,16,13,96);
-  font(11);c.fillStyle='#b9c3b0';c.fillText('SIMULATED IMAGE',10,6+11*z);c.fillText('bukan rekaman pasien',10,6+25*z);
+  font(11);c.fillStyle='#b9c3b0';c.fillText('SIMULATED IMAGE',10,6+11*z);c.fillText(tr('not a patient recording','bukan rekaman pasien'),10,6+25*z);
   c.textAlign='right';c.fillStyle='#e8e29a';c.fillText(HR+' HR',628,506-15*z);c.fillText(q.depth.toFixed(1)+' cm',628,506);c.textAlign='left';
   const X=12,Y=492,W=126,H=30;c.strokeStyle='#39c98f';c.lineWidth=1.2*z;c.beginPath();
   for(let i=0;i<=W;i++)c[i?'lineTo':'moveTo'](X+i,Y-H*ecg((i/W*2+.85)%1));c.stroke();             // two beats
@@ -891,7 +897,7 @@ function renderHeart(G,q){
     useSolid();h.disable(h.DEPTH_TEST);flatFan(g,[.37,.83,.6],.16,h.TRIANGLE_FAN);
     for(const o of[0,.07,-.07])flatFan([...g,gq.P].map(p=>add(p,mul(C[0],o))),[.37,.83,.6],1,h.LINE_STRIP);h.enable(h.DEPTH_TEST)}
 }
-const NAMES=[['Aorta',[.3,2.9,12.6]],['PA',[-3.1,3.0,10.8]],['RA',[5.9,1.4,9.6]],['RV',[3.2,4.6,4.3]],['LV',[-3.3,.6,3.2]],['LA',[-3.6,1.6,9.9]],['SVC',[2.6,-.2,14.9]],['IVC',[7.2,-4.4,6.4]],['Arkus',[-.7,-.6,16.2]],['LAD',[-1.7,2.9,4.6]],['Apeks',[-.3,0,-.5]]];
+const NAMES=[['Aorta',[.3,2.9,12.6]],['PA',[-3.1,3.0,10.8]],['RA',[5.9,1.4,9.6]],['RV',[3.2,4.6,4.3]],['LV',[-3.3,.6,3.2]],['LA',[-3.6,1.6,9.9]],['SVC',[2.6,-.2,14.9]],['IVC',[7.2,-4.4,6.4]],[['Arch','Arkus'],[-.7,-.6,16.2]],['LAD',[-1.7,2.9,4.6]],[['Apex','Apeks'],[-.3,0,-.5]]];
 function overlayHeart(){
   const cv=$('#torsoOv'),W=cv.clientWidth,d=Math.min(devicePixelRatio||1,2);if(!W)return;
   if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(W*d*400/540)}
@@ -907,12 +913,12 @@ function overlayHeart(){
       if(allowed()&&!MARK.quiz)for(const id of PARTS.keys()){const f=MARK.found.get(id);if(!f||PARTS.get(id)[3]>MARK.level)continue;
         const dx=f.x-320,dy=f.y-18,r=Math.hypot(dx,dy)/486*q.depth,th=Math.atan2(dx,dy);
         put(PARTS.get(id)[0],add(q.P,mul(add(mul(q.d,Math.cos(th)),mul(q.l,Math.sin(th))),r)))}
-    }else for(const[t,p]of NAMES){const w=X(p);if(HEART.mode==='solid'&&proj(w)[2]<centre-2.6)continue;put(t,w)}   // skip what is turned away
+    }else for(const[t,p]of NAMES){const w=X(p);if(HEART.mode==='solid'&&proj(w)[2]<centre-2.6)continue;put(Array.isArray(t)?tr(...t):t,w)}   // skip what is turned away
   }
   const R=HEART.cam;                                   // which way is the patient's right
-  if(R){const rx=R[0][0];if(Math.abs(rx)>.45){text(rx<0?'◀ kanan pasien':'kanan pasien ▶',rx<0?58*z:540-58*z,16*z,11,'#9caab7')}}
-  text(HEART.mode==='cut'?'Potongan = bidang echo':'Tanda kuning = marker probe',HEART.mode==='cut'?82*z:90*z,400-11*z,11,HEART.mode==='cut'?'#8fe3f0':'#ffd23f');
-  if(ghost)text('Hijau = target',540-52*z,400-11*z,11,'#5fd39a');
+  if(R){const rx=R[0][0];if(Math.abs(rx)>.45){text(rx<0?tr('◀ patient right','◀ kanan pasien'):tr('patient right ▶','kanan pasien ▶'),rx<0?58*z:540-58*z,16*z,11,'#9caab7')}}
+  text(HEART.mode==='cut'?tr('Cut face = echo plane','Potongan = bidang echo'):tr('Yellow ridge = probe marker','Tanda kuning = marker probe'),HEART.mode==='cut'?82*z:90*z,400-11*z,11,HEART.mode==='cut'?'#8fe3f0':'#ffd23f');
+  if(ghost)text(tr('Green = target','Hijau = target'),540-52*z,400-11*z,11,'#5fd39a');
 }
 let G3=null,tc=null,heartLast=0,heartKey='';
 function stepHeart(now){
@@ -942,7 +948,7 @@ function startHeart(){
   const flat=()=>{G3=null;HEART.ok=false;const old=$('#torso'),neu=old.cloneNode(false);old.replaceWith(neu);neu.width=1080;neu.height=800;bindHeartInput(neu);
     tc=neu.getContext('2d');$$('[data-h],#hNames').forEach(b=>b.hidden=true);$('#torsoOv').hidden=true;$('#hLoad').hidden=true;HEART.mode='solid';HEART.cam=null;HEART.dirty=true};
   if(Q.get('flat'))return flat();
-  try{G3=initHeart()}catch(e){console.warn('Model 3D tidak bisa dibuat, memakai gambar sederhana.',e.message);return flat()}
+  try{G3=initHeart()}catch(e){console.warn('3D model could not be built, using the simple drawing.',e.message);return flat()}
   if(!G3)return flat();
   HEART.ok=true;[yaw,pitch]=facingView(S);HEART.cam=null;HEART.dirty=true;$('#hLoad').hidden=true;
   $('#torso').addEventListener('webglcontextlost',e=>{e.preventDefault();flat()});
@@ -973,8 +979,8 @@ function drawTorso(){
   const tail=sub(q.P,mul(q.d,3.2));
   path([q.P,tail],'#5b6a77',19);path([q.P,tail],'#eef3f6',15);path([tail,sub(q.P,mul(q.d,4.6))],'#5b6a77',5);
   path([sub(add(q.P,mul(q.l,.75)),mul(q.d,.5)),sub(add(q.P,mul(q.l,.75)),mul(q.d,1.9))],'#ffd23f',6);   // marker
-  tc.fillStyle='#9caab7';tc.font='13px system-ui';tc.fillText('Garis kuning = marker probe',14,388);
-  if(ghost){tc.fillStyle='#5fd39a';tc.fillText('Garis hijau putus-putus = posisi target',220,388)}
+  tc.fillStyle='#9caab7';tc.font='13px system-ui';tc.fillText(tr('Yellow line = probe marker','Garis kuning = marker probe'),14,388);
+  if(ghost){tc.fillStyle='#5fd39a';tc.fillText(tr('Dashed green line = target position','Garis hijau putus-putus = posisi target'),220,388)}
 }
 
 /* ---------- motion ---------- */
@@ -1003,13 +1009,13 @@ function stepMotion(now){
 
 /* ---------- controls ---------- */
 const grid={}; for(const v in VIEWS)(grid[VIEWS[v].w]=grid[VIEWS[v].w]||[]).push(v);
-for(const w in grid){const f=document.createElement('fieldset');f.innerHTML=`<legend>${WNAME[w]}</legend><div></div>`;
+for(const w in grid){const f=document.createElement('fieldset');f.innerHTML=`<legend data-w-name="${w}"></legend><div></div>`;
   for(const v of grid[w]){const b=document.createElement('button');b.className='card';b.dataset.v=v;b.setAttribute('aria-pressed','false');b.innerHTML=`<canvas width="196" height="160" aria-hidden="true"></canvas>${INFO[v][0]}`;b.onclick=()=>{pick(v);showEcho()};f.lastChild.append(b)}
   $('#views').append(f)}
-for(const[w,x,y]of[['sup',50,11],['par',66,42],['api',79,66],['sub',50,87]]){const b=document.createElement('button');b.dataset.w=w;b.textContent=WNAME[w];b.style.cssText=`left:${x}%;top:${y}%`;
+for(const[w,x,y]of[['sup',50,11],['par',66,42],['api',79,66],['sub',50,87]]){const b=document.createElement('button');b.dataset.w=w;b.style.cssText=`left:${x}%;top:${y}%`;
   b.onclick=()=>{if(S.w!==w||fly){ghost=null;go({w,...(S.practice?{rot:35*(Math.random()<.5?-1:1),tilt:14}:{})})}};$('#chest').append(b)}
 for(const[k,name,tip,unit,min,max,step]of CTRL){
-  const l=document.createElement('label');l.className='ctl';l.innerHTML=`<span>${name} <small>${tip}</small></span><output></output><input type="range" id="${k}" min="${min}" max="${max}" step="${step}">`;
+  const l=document.createElement('label');l.className='ctl';l.innerHTML=`<span><span></span> <small></small></span><output></output><input type="range" id="${k}" min="${min}" max="${max}" step="${step}">`;
   $(k==='rot'||k==='tilt'?'#sliders':'#more').append(l);
   l.querySelector('input').oninput=e=>{stopMotion();S[k]=+e.target.value;moved()}}
 const showEcho=()=>{if(!big&&matchMedia('(max-width:860px), (max-height:520px)').matches)$('main').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})};
@@ -1023,11 +1029,12 @@ function nudge(dr,dt){stopMotion();S.rot=Math.round(((S.rot+dr+180)%360+360)%360
 
 /* ---------- practice: pick a target, move, match ---------- */
 let state='pick'; const done=new Set();
-function say(t){if($('#result').textContent!==t)$('#result').textContent=$('#mini p').textContent=t}
+let msg=null;
+function say(f){msg=f;const t=f();if($('#result').textContent!==t)$('#result').textContent=$('#mini p').textContent=t}
 function setStep(n){$$('.steps li').forEach((l,i)=>{l.className=i<n?'past':i===n?'now':''});$('#practice').classList.toggle('win',n>2);$('#next').hidden=n<3;$('#hint').hidden=$('#solve').hidden=n!==1}
 function pick(v){
   if(!S.practice){S.target='';go(VIEWS[v]);return}
-  S.target=v;state='move';ghost=null;MARK.peek=false;MARK.sel=0;setStep(1);say(`Cari ${INFO[v][0]}. Mulai dari letak probe di dada.`);
+  S.target=v;state='move';ghost=null;MARK.peek=false;MARK.sel=0;setStep(1);say(()=>tr(`Find ${INFO[v][0]}. Start with the probe position on the chest.`,`Cari ${INFO[v][0]}. Mulai dari letak probe di dada.`));
   const sg=()=>Math.random()<.5?-1:1;
   if(S.w===VIEWS[v].w)go({w:S.w,rot:clamp(VIEWS[v].rot+sg()*(45+Math.random()*30),-175,175),tilt:clamp(VIEWS[v].tilt+sg()*18,-40,40)});
   sync();
@@ -1040,20 +1047,23 @@ function win(byUser){
   state='won';setStep(3);ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));
   if(byUser){done.add(S.target);$('#badge').classList.add('on');setTimeout(()=>$('#badge').classList.remove('on'),1500);const c=$('#screen');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
   const left=Object.keys(VIEWS).length-done.size;
-  say(byUser?`Cocok. Ini ${INFO[S.target][0]}. ${left?`Sisa ${left} view.`:'Semua view sudah ditemukan.'}`:`Ini posisi ${INFO[S.target][0]}. Perhatikan probe dan gambarnya, lalu coba lagi tanpa bantuan.`);sync();
+  const name=INFO[S.target][0];
+  say(()=>byUser?tr(`Matched. This is ${name}. ${left?`${left} views to go.`:'You have found every view.'}`,`Cocok. Ini ${name}. ${left?`Sisa ${left} view.`:'Semua view sudah ditemukan.'}`)
+    :tr(`This is the ${name} position. Study the probe and the image, then try again without help.`,`Ini posisi ${name}. Perhatikan probe dan gambarnya, lalu coba lagi tanpa bantuan.`));sync();
 }
 $('#hint').onclick=()=>{
   if(tween)return;
   const e=errors(S.target);ghost=VIEWS[S.target];dirty=true;$$('.want').forEach(x=>x.classList.remove('want'));
-  if(!e.w){say(`Pindahkan probe ke ${WNAME[VIEWS[S.target].w].toLowerCase()}.`);$(`[data-w=${VIEWS[S.target].w}]`).classList.add('want');reveal($('#chest'));return}
+  if(!e.w){const w=VIEWS[S.target].w;say(()=>tr(`Move the probe to the ${wn(w).toLowerCase()} window.`,`Pindahkan probe ke ${wn(w).toLowerCase()}.`));$(`[data-w=${VIEWS[S.target].w}]`).classList.add('want');reveal($('#chest'));return}
   const c=[['rot',Math.abs(e.rot)/15],['tilt',Math.abs(e.tilt)/10],['rock',Math.abs(e.rock)/15],[Math.abs(e.su)>Math.abs(e.sv)?'su':'sv',Math.hypot(e.su,e.sv)/1.5]].sort((a,b)=>b[1]-a[1])[0][0];
   const d=CTRL.find(x=>x[0]===c),amt=Math.abs(e[c]);
-  say(`Geser ${d[1]} ke ${e[c]>0?'kanan':'kiri'}, sekitar ${d[3]==='°'?Math.round(amt)+'°':amt.toFixed(1)+' cm'}. Ikuti garis hijau di model.`);
+  const more=e[c]>0,by=d[3]==='°'?Math.round(amt)+'°':amt.toFixed(1)+' cm';
+  say(()=>tr(`Move the ${d[1][0]} slider ${more?'right':'left'}, about ${by}. Follow the green lines on the model.`,`Geser ${d[1][1]} ke ${more?'kanan':'kiri'}, sekitar ${by}. Ikuti garis hijau di model.`));
   if(!['rot','tilt'].includes(c))$('#more').open=true; $('#'+c).parentElement.classList.add('want');reveal($('#'+c).parentElement);
 };
-$('#solve').onclick=()=>{const v=S.target;state='show';ghost=VIEWS[v];say('Perhatikan gerakan probe.');go(VIEWS[v],()=>{if(S.target===v&&state==='show')win(false)})};
+$('#solve').onclick=()=>{const v=S.target;state='show';ghost=VIEWS[v];say(()=>tr('Watch how the probe moves.','Perhatikan gerakan probe.'));go(VIEWS[v],()=>{if(S.target===v&&state==='show')win(false)})};
 $('#next').onclick=()=>{const a=Object.keys(VIEWS),i=a.indexOf(S.target),n=[...a.slice(i+1),...a.slice(0,i+1)];pick(n.find(v=>!done.has(v)&&v!==S.target)||n[0])};
-function setPractice(on){MARK.peek=false;MARK.sel=0;endQuiz();S.practice=on;S.target='';state='pick';ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));$('#practice').hidden=!on;$('#tExplore').setAttribute('aria-pressed',!on);$('#tPractice').setAttribute('aria-pressed',on);setStep(0);say('Pilih salah satu view di atas sebagai target.');sync();dirty=true}
+function setPractice(on){MARK.peek=false;MARK.sel=0;endQuiz();S.practice=on;S.target='';state='pick';ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));$('#practice').hidden=!on;$('#tExplore').setAttribute('aria-pressed',!on);$('#tPractice').setAttribute('aria-pressed',on);setStep(0);say(()=>tr('Pick one of the views above as your target.','Pilih salah satu view di atas sebagai target.'));sync();dirty=true}
 $('#mini button').onclick=()=>$(state==='won'?'#next':'#hint').click();
 const reveal=el=>{if(innerWidth<=860&&!big)el.scrollIntoView({block:'end',behavior:calm.matches?'auto':'smooth'})};
 $('#tExplore').onclick=()=>setPractice(false);$('#tPractice').onclick=()=>{if(!S.practice)setPractice(true)};
@@ -1073,48 +1083,48 @@ let cmp=false;$('#real').onclick=()=>{cmp=!cmp;sync();if(cmp)fade($('#sReal'))};
    with the probe and the heartbeat. Ids are read back at about 8 Hz. */
 // id: [label, full name, what it is and what to look at, level (1 main, 2 extra)]. Listed most important first.
 const PARTS=new Map([
-  [1,['LV','Left ventricle','Bilik kiri, pemompa utama ke seluruh tubuh. Nilai ukuran rongga, tebal dinding, dan gerak tiap segmen.',1]],
-  [3,['RV','Right ventricle','Bilik kanan, memompa darah ke paru. Bandingkan ukurannya dengan LV dan lihat gerak dinding bebasnya.',1]],
-  [4,['RVOT','Right ventricular outflow tract','Jalan keluar RV menuju katup pulmonal, bagian jantung paling depan. Lihat apakah melebar.',1]],
-  [5,['LA','Left atrium','Serambi kiri, menerima darah dari vena pulmonalis. Nilai ukurannya dan cari massa atau trombus.',1]],
-  [6,['RA','Right atrium','Serambi kanan, menerima darah vena dari tubuh. Nilai ukurannya dan bandingkan dengan LA.',1]],
-  [40,['Liver','Liver','Hati, jendela akustik untuk subcostal. Berada paling dekat dengan probe, di atas jantung pada layar.',1]],
-  [41,['AV','Aortic valve','Katup antara LVOT dan aorta. Nilai tebal, kalsifikasi, gerak membuka, dan regurgitasi (dengan Doppler).',1]],
-  [24,['RCC','Right coronary cusp','Daun katup aorta paling depan, asal arteri koroner kanan. Nilai tebal, kalsifikasi, dan gerak membuka.',1]],
-  [25,['LCC','Left coronary cusp','Daun katup aorta sisi kiri, asal arteri koroner kiri. Nilai tebal, kalsifikasi, dan gerak membuka.',1]],
-  [26,['NCC','Non-coronary cusp','Daun katup aorta tanpa arteri koroner, bersebelahan dengan septum interatrial. Nilai tebal dan gerak membuka.',1]],
-  [21,['AML','Anterior mitral leaflet','Daun katup mitral depan, bersambung dengan dinding aorta. Nilai tebal, gerak, prolaps, atau SAM.',1]],
-  [22,['PML','Posterior mitral leaflet','Daun katup mitral belakang, lebih pendek. Nilai gerak, prolaps, dan kalsifikasi di anulus.',1]],
-  [23,['TV','Tricuspid valve','Katup antara RA dan RV. Nilai gerak daunnya dan regurgitasi (dengan Doppler).',1]],
-  [28,['IVS','Interventricular septum','Dinding pemisah LV dan RV. Nilai tebal, gerak, dan bentuknya; septum yang mendatar bisa menandakan beban RV.',1]],
-  [35,['IAS','Interatrial septum','Dinding antara LA dan RA. Cari defek atau aneurisma; sudut subcostal paling baik untuk ini.',1]],
-  [9,['Arch','Aortic arch','Lengkung aorta. Cari flap diseksi dan ikuti kesinambungannya ke aorta desendens (koarktasio).',1]],
-  [31,['Post wall','Inferolateral (posterior) wall','Dinding belakang-samping LV. Nilai tebal dan penebalannya saat sistol.',1]],
-  [7,['Ao','Aortic root','Pangkal aorta dengan sinus Valsalva. Nilai diameternya dan cari flap diseksi.',1]],
-  [13,['DAo','Descending aorta','Aorta yang turun di belakang jantung. Di PLAX jadi patokan: efusi perikardium berada di depannya, efusi pleura di belakangnya.',1]],
-  [39,['Pericardium','Pericardium','Selaput pembungkus jantung, garis terang di luar dinding. Cari ruang gelap di sini (efusi).',1]],
-  [36,['AL pap','Anterolateral papillary muscle','Otot papilaris anterolateral, pegangan korda katup mitral. Patokan potongan PSAX setinggi papilaris.',1]],
-  [37,['PM pap','Posteromedial papillary muscle','Otot papilaris posteromedial. Lebih rentan iskemia karena pasokan darahnya umumnya tunggal.',1]],
-  [8,['Asc Ao','Ascending aorta','Aorta yang naik dari pangkal menuju arkus. Nilai pelebaran dan cari flap diseksi.',1]],
-  [15,['RPA','Right pulmonary artery','Cabang arteri pulmonalis ke paru kanan; dari suprasternal tampak di bawah arkus. Cari pelebaran atau trombus.',1]],
-  [27,['PV','Pulmonic valve','Katup antara RVOT dan arteri pulmonalis. Nilai gerak daunnya dan alirannya dengan Doppler.',1]],
-  [14,['PA','Main pulmonary artery','Arteri pulmonalis utama sesudah katup pulmonal. Nilai pelebaran dan cari trombus.',1]],
-  [10,['BCA','Brachiocephalic artery','Cabang pertama arkus, ke lengan kanan dan kepala sisi kanan. Perhatikan bila flap diseksi meluas ke sini.',1]],
-  [11,['LCCA','Left common carotid artery','Cabang kedua arkus, ke kepala sisi kiri. Perhatikan bila flap diseksi meluas ke sini.',1]],
-  [12,['LSCA','Left subclavian artery','Cabang ketiga arkus, ke lengan kiri. Koarktasio aorta biasanya dicari di sekitar pangkalnya.',1]],
-  [30,['Lat wall','Anterolateral wall','Dinding samping LV. Nilai penebalannya saat sistol.',1]],
-  [29,['Ant wall','Anterior wall','Dinding depan LV, umumnya wilayah LAD. Nilai penebalannya saat sistol.',1]],
-  [32,['Inf wall','Inferior wall','Dinding bawah LV, umumnya wilayah RCA. Nilai penebalannya saat sistol.',1]],
-  [2,['LVOT','Left ventricular outflow tract','Jalan keluar LV tepat di bawah katup aorta. Lihat apakah menyempit, misalnya oleh septum yang menonjol.',2]],
-  [17,['IVC','Inferior vena cava','Vena besar yang masuk RA dari bawah. Diameter dan kolapsnya saat napas dipakai memperkirakan tekanan RA.',2]],
-  [33,['Apex','LV apex','Ujung LV. Cari akinesia atau trombus, dan waspadai apeks yang terpotong (foreshortening).',2]],
-  [34,['RV wall','RV free wall','Dinding bebas RV. Nilai tebal dan geraknya, serta kolaps bila ada efusi.',2]],
-  [38,['Mod band','Moderator band','Pita otot di dalam RV dekat apeks. Struktur normal, jangan dikira trombus; membantu mengenali RV.',2]],
-  [19,['LAA','Left atrial appendage','Kantong kecil dari LA, tempat tersering trombus pada fibrilasi atrium. TTE terbatas; TEE lebih baik.',2]],
-  [20,['Pulm veins','Pulmonary veins','Vena dari paru yang bermuara di LA. Alirannya membantu menilai fungsi diastolik dan regurgitasi mitral.',2]],
-  [42,['LBCV','Left brachiocephalic vein','Vena brakiosefalika kiri, melintas di depan cabang arkus menuju vena kava superior. Tampak di atas arkus; jangan dikira diseksi.',2]],
-  [18,['CS','Coronary sinus','Vena jantung di alur belakang antara LA dan LV, bermuara ke RA. Bila tampak besar, cari penyebabnya.',2]],
-  [16,['LPA','Left pulmonary artery','Cabang arteri pulmonalis ke paru kiri. Sering sulit terlihat utuh.',2]],
+  [1,['LV','Left ventricle',['Main pumping chamber to the body. Assess cavity size, wall thickness and the motion of each segment.','Bilik kiri, pemompa utama ke seluruh tubuh. Nilai ukuran rongga, tebal dinding, dan gerak tiap segmen.'],1]],
+  [3,['RV','Right ventricle',['Pumps blood to the lungs. Compare its size with the LV and look at free-wall motion.','Bilik kanan, memompa darah ke paru. Bandingkan ukurannya dengan LV dan lihat gerak dinding bebasnya.'],1]],
+  [4,['RVOT','Right ventricular outflow tract',['RV outflow to the pulmonic valve, the most anterior part of the heart. Look for dilatation.','Jalan keluar RV menuju katup pulmonal, bagian jantung paling depan. Lihat apakah melebar.'],1]],
+  [5,['LA','Left atrium',['Receives blood from the pulmonary veins. Assess its size and look for a mass or thrombus.','Serambi kiri, menerima darah dari vena pulmonalis. Nilai ukurannya dan cari massa atau trombus.'],1]],
+  [6,['RA','Right atrium',['Receives systemic venous blood. Assess its size and compare it with the LA.','Serambi kanan, menerima darah vena dari tubuh. Nilai ukurannya dan bandingkan dengan LA.'],1]],
+  [40,['Liver','Liver',['Acoustic window for the subcostal view. It lies closest to the probe, above the heart on screen.','Hati, jendela akustik untuk subcostal. Berada paling dekat dengan probe, di atas jantung pada layar.'],1]],
+  [41,['AV','Aortic valve',['Valve between the LVOT and the aorta. Assess thickness, calcification, opening and regurgitation (with Doppler).','Katup antara LVOT dan aorta. Nilai tebal, kalsifikasi, gerak membuka, dan regurgitasi (dengan Doppler).'],1]],
+  [24,['RCC','Right coronary cusp',['Most anterior aortic cusp, origin of the right coronary artery. Assess thickness, calcification and opening.','Daun katup aorta paling depan, asal arteri koroner kanan. Nilai tebal, kalsifikasi, dan gerak membuka.'],1]],
+  [25,['LCC','Left coronary cusp',['Left-sided aortic cusp, origin of the left coronary artery. Assess thickness, calcification and opening.','Daun katup aorta sisi kiri, asal arteri koroner kiri. Nilai tebal, kalsifikasi, dan gerak membuka.'],1]],
+  [26,['NCC','Non-coronary cusp',['Aortic cusp with no coronary artery, next to the interatrial septum. Assess thickness and opening.','Daun katup aorta tanpa arteri koroner, bersebelahan dengan septum interatrial. Nilai tebal dan gerak membuka.'],1]],
+  [21,['AML','Anterior mitral leaflet',['Front mitral leaflet, continuous with the aortic wall. Assess thickness, motion, prolapse or SAM.','Daun katup mitral depan, bersambung dengan dinding aorta. Nilai tebal, gerak, prolaps, atau SAM.'],1]],
+  [22,['PML','Posterior mitral leaflet',['Back mitral leaflet, the shorter one. Assess motion, prolapse and annular calcification.','Daun katup mitral belakang, lebih pendek. Nilai gerak, prolaps, dan kalsifikasi di anulus.'],1]],
+  [23,['TV','Tricuspid valve',['Valve between the RA and RV. Assess leaflet motion and regurgitation (with Doppler).','Katup antara RA dan RV. Nilai gerak daunnya dan regurgitasi (dengan Doppler).'],1]],
+  [28,['IVS','Interventricular septum',['Wall between the LV and RV. Assess thickness, motion and shape; a flattened septum can indicate RV overload.','Dinding pemisah LV dan RV. Nilai tebal, gerak, dan bentuknya; septum yang mendatar bisa menandakan beban RV.'],1]],
+  [35,['IAS','Interatrial septum',['Wall between the LA and RA. Look for a defect or aneurysm; the subcostal angle is best for this.','Dinding antara LA dan RA. Cari defek atau aneurisma; sudut subcostal paling baik untuk ini.'],1]],
+  [9,['Arch','Aortic arch',['The curve of the aorta. Look for a dissection flap and follow it into the descending aorta (coarctation).','Lengkung aorta. Cari flap diseksi dan ikuti kesinambungannya ke aorta desendens (koarktasio).'],1]],
+  [31,['Post wall','Inferolateral (posterior) wall',['Back and side wall of the LV. Assess thickness and systolic thickening.','Dinding belakang-samping LV. Nilai tebal dan penebalannya saat sistol.'],1]],
+  [7,['Ao','Aortic root',['Start of the aorta with the sinuses of Valsalva. Measure its diameter and look for a dissection flap.','Pangkal aorta dengan sinus Valsalva. Nilai diameternya dan cari flap diseksi.'],1]],
+  [13,['DAo','Descending aorta',['Aorta running down behind the heart. A landmark in PLAX: pericardial effusion lies in front of it, pleural effusion behind it.','Aorta yang turun di belakang jantung. Di PLAX jadi patokan: efusi perikardium berada di depannya, efusi pleura di belakangnya.'],1]],
+  [39,['Pericardium','Pericardium',['Sac around the heart, a bright line outside the walls. Look for a dark space here (effusion).','Selaput pembungkus jantung, garis terang di luar dinding. Cari ruang gelap di sini (efusi).'],1]],
+  [36,['AL pap','Anterolateral papillary muscle',['Anchors the mitral chordae. Landmark for the PSAX cut at papillary level.','Otot papilaris anterolateral, pegangan korda katup mitral. Patokan potongan PSAX setinggi papilaris.'],1]],
+  [37,['PM pap','Posteromedial papillary muscle',['Posteromedial papillary muscle. More prone to ischaemia because it usually has a single blood supply.','Otot papilaris posteromedial. Lebih rentan iskemia karena pasokan darahnya umumnya tunggal.'],1]],
+  [8,['Asc Ao','Ascending aorta',['Aorta rising from the root to the arch. Look for dilatation and a dissection flap.','Aorta yang naik dari pangkal menuju arkus. Nilai pelebaran dan cari flap diseksi.'],1]],
+  [15,['RPA','Right pulmonary artery',['Branch to the right lung; from the suprasternal window it sits under the arch. Look for dilatation or thrombus.','Cabang arteri pulmonalis ke paru kanan; dari suprasternal tampak di bawah arkus. Cari pelebaran atau trombus.'],1]],
+  [27,['PV','Pulmonic valve',['Valve between the RVOT and pulmonary artery. Assess leaflet motion and flow with Doppler.','Katup antara RVOT dan arteri pulmonalis. Nilai gerak daunnya dan alirannya dengan Doppler.'],1]],
+  [14,['PA','Main pulmonary artery',['Pulmonary trunk beyond the pulmonic valve. Look for dilatation and thrombus.','Arteri pulmonalis utama sesudah katup pulmonal. Nilai pelebaran dan cari trombus.'],1]],
+  [10,['BCA','Brachiocephalic artery',['First arch branch, to the right arm and right side of the head. Note whether a dissection flap extends into it.','Cabang pertama arkus, ke lengan kanan dan kepala sisi kanan. Perhatikan bila flap diseksi meluas ke sini.'],1]],
+  [11,['LCCA','Left common carotid artery',['Second arch branch, to the left side of the head. Note whether a dissection flap extends into it.','Cabang kedua arkus, ke kepala sisi kiri. Perhatikan bila flap diseksi meluas ke sini.'],1]],
+  [12,['LSCA','Left subclavian artery',['Third arch branch, to the left arm. Aortic coarctation is usually sought near its origin.','Cabang ketiga arkus, ke lengan kiri. Koarktasio aorta biasanya dicari di sekitar pangkalnya.'],1]],
+  [30,['Lat wall','Anterolateral wall',['Side wall of the LV. Assess systolic thickening.','Dinding samping LV. Nilai penebalannya saat sistol.'],1]],
+  [29,['Ant wall','Anterior wall',['Front wall of the LV, usually LAD territory. Assess systolic thickening.','Dinding depan LV, umumnya wilayah LAD. Nilai penebalannya saat sistol.'],1]],
+  [32,['Inf wall','Inferior wall',['Lower wall of the LV, usually RCA territory. Assess systolic thickening.','Dinding bawah LV, umumnya wilayah RCA. Nilai penebalannya saat sistol.'],1]],
+  [2,['LVOT','Left ventricular outflow tract',['LV outflow just below the aortic valve. Look for narrowing, for example from a bulging septum.','Jalan keluar LV tepat di bawah katup aorta. Lihat apakah menyempit, misalnya oleh septum yang menonjol.'],2]],
+  [17,['IVC','Inferior vena cava',['Large vein entering the RA from below. Its diameter and collapse with breathing are used to estimate RA pressure.','Vena besar yang masuk RA dari bawah. Diameter dan kolapsnya saat napas dipakai memperkirakan tekanan RA.'],2]],
+  [33,['Apex','LV apex',['Tip of the LV. Look for akinesia or thrombus, and beware a foreshortened apex.','Ujung LV. Cari akinesia atau trombus, dan waspadai apeks yang terpotong (foreshortening).'],2]],
+  [34,['RV wall','RV free wall',['Free wall of the RV. Assess thickness, motion, and collapse if there is an effusion.','Dinding bebas RV. Nilai tebal dan geraknya, serta kolaps bila ada efusi.'],2]],
+  [38,['Mod band','Moderator band',['Muscle band inside the RV near the apex. A normal structure, not a thrombus; it helps identify the RV.','Pita otot di dalam RV dekat apeks. Struktur normal, jangan dikira trombus; membantu mengenali RV.'],2]],
+  [19,['LAA','Left atrial appendage',['Small pouch of the LA, the commonest site of thrombus in atrial fibrillation. TTE is limited; TEE is better.','Kantong kecil dari LA, tempat tersering trombus pada fibrilasi atrium. TTE terbatas; TEE lebih baik.'],2]],
+  [20,['Pulm veins','Pulmonary veins',['Veins from the lungs draining into the LA. Their flow helps assess diastolic function and mitral regurgitation.','Vena dari paru yang bermuara di LA. Alirannya membantu menilai fungsi diastolik dan regurgitasi mitral.'],2]],
+  [42,['LBCV','Left brachiocephalic vein',['Crosses in front of the arch branches to the superior vena cava. Seen above the arch; do not mistake it for dissection.','Vena brakiosefalika kiri, melintas di depan cabang arkus menuju vena kava superior. Tampak di atas arkus; jangan dikira diseksi.'],2]],
+  [18,['CS','Coronary sinus',['Cardiac vein in the back groove between LA and LV, draining into the RA. If it looks large, look for the cause.','Vena jantung di alur belakang antara LA dan LV, bermuara ke RA. Bila tampak besar, cari penyebabnya.'],2]],
+  [16,['LPA','Left pulmonary artery',['Branch to the left lung. Often hard to see in full.','Cabang arteri pulmonalis ke paru kiri. Sering sulit terlihat utuh.'],2]],
 ]);
 const FIRST={sup:[9,10,11,12,15,13],sub:[40]};
 const RANK=[...PARTS.keys()], VALVE=new Set([21,22,23,24,25,26,27,41]);
@@ -1208,7 +1218,7 @@ function place(){
   }
   const items=list.map(id=>{const m=marks.get(id),f=MARK.found.get(id),ax=f.x*s,ay=f.y*s;
     const text=MARK.quiz&&!MARK.quiz.done?'?':PARTS.get(id)[0];if(m.b.textContent!==text)m.b.textContent=text;
-    m.b.setAttribute('aria-label',text==='?'?'Struktur yang ditanyakan':`${text}, ${PARTS.get(id)[1]}`);
+    m.b.setAttribute('aria-label',text==='?'?tr('Structure in question','Struktur yang ditanyakan'):`${text}, ${PARTS.get(id)[1]}`);
     if(!m.on||Math.abs(ax-W/2)>W*.06)m.side=ax<W/2?-1:1;
     return{id,m,ax,ay,w:m.b.offsetWidth,h:m.b.offsetHeight}});
   const h=items.length?items[0].h:18, gap=h+3, low=[(6+27*z)*s+h/2,h/2+2], high=[452*s-h/2,(506-28*z)*s-h/2];
@@ -1250,7 +1260,7 @@ function place(){
 function tell(a){
   const p=$('#part'),show=!!a&&!MARK.quiz;
   if(show){const[short,full,text]=PARTS.get(a);
-    if(p.firstElementChild.textContent!==short){p.children[0].textContent=short;p.children[1].textContent=full===short?'':full;p.children[2].textContent=text}}
+    if(p.firstElementChild.textContent!==short){p.children[0].textContent=short;p.children[1].textContent=full===short?'':full;p.children[2].textContent=tr(...text)}}
   p.hidden=!show;$('#quiz').hidden=!MARK.quiz||!allowed();
   p.closest('.panel').classList.toggle('telling',show||!$('#quiz').hidden);
 }
@@ -1297,25 +1307,25 @@ function startQuiz(){
   if(!pool.length)return;
   const id=shuffle(pool)[0];MARK.quiz={id,done:false};MARK.last=id;MARK.sel=MARK.hov=0;
   const others=shuffle(here.filter(v=>v!==id)).concat(shuffle(RANK.filter(v=>main(v)&&v!==id&&!here.includes(v)))).slice(0,3);
-  quizBox.firstElementChild.textContent='Struktur apa yang ditandai?';quizBox.lastElementChild.textContent='';
+  quizBox.firstElementChild.textContent=tr('Which structure is marked?','Struktur apa yang ditandai?');quizBox.lastElementChild.textContent='';
   let cancel=null;
   const opts=shuffle([id,...others]).map(v=>[v,quizButton(PARTS.get(v)[0],()=>{
     if(MARK.quiz.done)return;MARK.quiz.done=true;MARK.stale=true;cancel.remove();
     for(const[w,o]of opts){o.disabled=true;if(w===id)o.className='right';else if(w===v)o.className='wrong'}
     const[short,full,text]=PARTS.get(id);
-    quizBox.firstElementChild.textContent=`${v===id?'Benar':'Belum tepat'}. Ini ${short} (${full}). ${text}`;
-    quizButton('Soal lain',startQuiz).focus({preventScroll:true});quizButton('Selesai',endQuiz);
+    quizBox.firstElementChild.textContent=tr(`${v===id?'Correct':'Not quite'}. This is the ${short} (${full}). ${text[0]}`,`${v===id?'Benar':'Belum tepat'}. Ini ${short} (${full}). ${text[1]}`);
+    quizButton(tr('Another question','Soal lain'),startQuiz).focus({preventScroll:true});quizButton(tr('Done','Selesai'),endQuiz);
   })]);
-  cancel=quizButton('Batal',endQuiz);
+  cancel=quizButton(tr('Cancel','Batal'),endQuiz);
   MARK.stale=true;place();opts[0][1].focus({preventScroll:true});
 }
 function endQuiz(){if(!MARK.quiz)return;MARK.quiz=null;MARK.stale=true}
 $('#quizBtn').onclick=startQuiz;
 
-const LEVEL=['mati','utama','semua'];
+const LEVEL=[['off','mati'],['main','utama'],['all','semua']];
 function syncMarks(){
   const hidden=S.practice&&state!=='won', b=$('#mLabel');
-  b.textContent=hidden?(MARK.peek?'Tutup label':'Intip label'):`Label: ${LEVEL[MARK.level]}`;
+  b.textContent=hidden?(MARK.peek?tr('Hide labels','Tutup label'):tr('Peek labels','Intip label')):`${tr('Labels','Label')}: ${tr(...LEVEL[MARK.level])}`;
   b.setAttribute('aria-pressed',hidden?MARK.peek:MARK.level>0);
   MARK.stale=true;
 }
@@ -1330,7 +1340,7 @@ addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.met
 /* ---------- maximize / minimize ---------- */
 const ICON={max:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',min:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>'};
 let big=null,back=null;
-function label(p,on){const b=p.querySelector('[data-max]'),n=p.getAttribute('aria-label').toLowerCase();b.innerHTML=on?ICON.min:ICON.max;b.setAttribute('aria-label',`${on?'Perkecil':'Perbesar'} ${n}`);b.title=on?'Perkecil (Esc)':'Perbesar'}
+function label(p,on){const b=p.querySelector('[data-max]'),n=p.getAttribute('aria-label').toLowerCase();b.innerHTML=on?ICON.min:ICON.max;b.setAttribute('aria-label',`${on?tr('Minimize','Perkecil'):tr('Maximize','Perbesar')} ${n}`);b.title=on?tr('Minimize (Esc)','Perkecil (Esc)'):tr('Maximize','Perbesar')}
 function toggleMax(p){
   const on=big!==p;if(on&&big)toggleMax(big);
   const slot=p.parentElement,r=p.getBoundingClientRect();
@@ -1382,25 +1392,45 @@ function sync(light){
   if(S.practice&&S.target){const p=state==='won'?100:closeness(S.target).pct;$('#meter i').style.transform=`scaleX(${p/100})`;$('#meter').setAttribute('aria-valuenow',p)}else $('#meter i').style.transform='scaleX(0)';
   if(light)return;
   syncMarks();
-  const mb=$('#mini button');$('#mini').classList.toggle('on',S.practice&&state!=='pick');mb.textContent=state==='won'?'Lanjut':'Petunjuk';mb.className=state==='won'?'primary':'';mb.hidden=state==='show';
+  const mb=$('#mini button');$('#mini').classList.toggle('on',S.practice&&state!=='pick');mb.textContent=state==='won'?tr('Next','Lanjut'):tr('Hint','Petunjuk');mb.className=state==='won'?'primary':'';mb.hidden=state==='show';
   const now=tween&&!S.practice?Object.keys(VIEWS).find(v=>VIEWS[v].w===tween.b.w&&KEYS.every(k=>Math.abs((VIEWS[v][k]||0)-tween.b[k])%360<1)):viewNow(), hide=S.practice&&state!=='won', cur=S.practice?S.target:now;
   $$('.card').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cur);b.classList.toggle('done',done.has(b.dataset.v))});
   if(cur&&cur!==shown){const n=$('#views'),c=$(`.card[data-v="${cur}"]`);n.scrollTo({left:c.offsetLeft-n.offsetLeft-n.clientWidth/2+60,behavior:calm.matches?'auto':'smooth'})}shown=cur;
-  $('#caption b').textContent=hide?(S.target?`Target: ${INFO[S.target][0]}`:'Latihan'):now?INFO[now][0]:'Posisi bebas';
-  $('#caption span').textContent=hide?(S.target?INFO[S.target][1]:'Pilih target dulu'):now?INFO[now][1]:'Belum cocok dengan view standar';
-  $('#mAnat').setAttribute('aria-pressed',!!S.mode);$('#key').hidden=!S.mode;$('#freeze').textContent=S.frozen?'Putar':'Jeda';$('#real').setAttribute('aria-pressed',cmp);
+  $('#caption b').textContent=hide?(S.target?`Target: ${INFO[S.target][0]}`:tr('Practice','Latihan')):now?INFO[now][0]:tr('Free position','Posisi bebas');
+  $('#caption span').textContent=hide?(S.target?tr(...INFO[S.target][1]):tr('Pick a target first','Pilih target dulu')):now?tr(...INFO[now][1]):tr('Does not match a standard view yet','Belum cocok dengan view standar');
+  $('#mAnat').setAttribute('aria-pressed',!!S.mode);$('#key').hidden=!S.mode;$('#freeze').textContent=S.frozen?tr('Play','Putar'):tr('Pause','Jeda');$('#real').setAttribute('aria-pressed',cmp);
   $('#sReal').hidden=!cmp;$('main').classList.toggle('cmp',cmp);
   const v=cur||now,r=REAL[v],img=$('#realImg'),note=$('#realNote');img.hidden=!r;
   if(note.dataset.v!==(r?v:'')){note.dataset.v=r?v:'';
-    if(r){img.src=`./echo-media/${r[0]}.jpg`;img.alt=`Rekaman asli ${INFO[v][0]} jantung normal`;
-      note.innerHTML=`${INFO[v][0]}, berlabel jantung normal oleh sumbernya (belum diperiksa ulang dokter). Satu bingkai dari ${ext(`https://commons.wikimedia.org/wiki/File:${r[1]}_(CardioNetworks_ECHOpedia).webm`,'video CardioNetworks ECHOpedia di Wikimedia Commons')}, lisensi ${ext('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')}. Gambar diubah: tanggal dan jam rekaman di pojok kiri atas dihapus; versi ini berlisensi sama.`}
-    else note.textContent='Contoh rekaman asli tersedia untuk PLAX, PSAX papilaris, A4C, Subcostal 4C, dan Suprasternal.'}
+    if(r){img.src=`./echo-media/${r[0]}.jpg`;img.alt=tr(`Real ${INFO[v][0]} recording of a normal heart`,`Rekaman asli ${INFO[v][0]} jantung normal`);
+      const file=t=>ext(`https://commons.wikimedia.org/wiki/File:${r[1]}_(CardioNetworks_ECHOpedia).webm`,t), by=ext('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0');
+      note.innerHTML=tr(`${INFO[v][0]}, labelled a normal heart by its source (not re-checked by a doctor). One frame from a ${file('CardioNetworks ECHOpedia video on Wikimedia Commons')}, licence ${by}. Image changed: the recording date and time at the top left were removed; this version has the same licence.`,
+        `${INFO[v][0]}, berlabel jantung normal oleh sumbernya (belum diperiksa ulang dokter). Satu bingkai dari ${file('video CardioNetworks ECHOpedia di Wikimedia Commons')}, lisensi ${by}. Gambar diubah: tanggal dan jam rekaman di pojok kiri atas dihapus; versi ini berlisensi sama.`)}
+    else note.textContent=tr('Real examples are available for PLAX, PSAX papillary, A4C, Subcostal 4C and Suprasternal.','Contoh rekaman asli tersedia untuk PLAX, PSAX papilaris, A4C, Subcostal 4C, dan Suprasternal.')}
 }
 // URL parameters: ?view=A4C&phase=0&mode=1&real=1 (view also pauses), &q=low
 const Q=new URLSearchParams(location.search);
 if(VIEWS[Q.get('view')]){Object.assign(S,ZERO,VIEWS[Q.get('view')]);[yaw,pitch]=facingView(S);mid=MID[S.w];S.frozen=true}
 if(['glass','cut'].includes(Q.get('heart')))setHeart(Q.get('heart'));
 if(Q.get('mode'))S.mode=+Q.get('mode'); if(Q.get('labels'))MARK.level=clamp(+Q.get('labels')|0,0,2); if(Q.get('phase'))S.phase=+Q.get('phase'); cmp=!!Q.get('real')&&Q.get('real')!=='0';
+// swap the static markup, then let the normal render paths rewrite everything they own
+const swaps=[['[data-id]',el=>el.textContent,(el,v)=>el.textContent=v,'id'],
+  ...[['aria','aria-label'],['title','title']].map(([k,a])=>[`[data-id-${k}]`,el=>el.getAttribute(a),(el,v)=>el.setAttribute(a,v),'id'+k[0].toUpperCase()+k.slice(1)])]
+  .map(([sel,get,set,key])=>$$(sel).map(el=>({el,set,en:get(el),id:el.dataset[key]}))).flat();
+function applyLang(){
+  document.documentElement.lang=tr('en','id');
+  document.title=tr('Echo probe trainer','Simulator probe echo')+' - CARDIO PPDS MASTER';
+  for(const w of swaps)w.set(w.el,tr(w.en,w.id));
+  const b=$('#lang');b.textContent=tr('Bahasa Indonesia','English');b.lang=tr('id','en');
+  $$('[data-w-name]').forEach(x=>x.textContent=wn(x.dataset.wName));
+  $$('[data-w]').forEach(x=>x.textContent=wn(x.dataset.w));
+  for(const[k,name,tip]of CTRL){const l=$('#'+k).parentElement;l.querySelector('span span').textContent=tr(...name);l.querySelector('small').textContent=tr(...tip)}
+  $$('[data-max]').forEach(x=>{const p=x.closest('.panel');label(p,big===p)});
+  endQuiz();if(msg)say(msg);
+  $('#part').firstElementChild.textContent='';$('#realNote').dataset.v='-';
+  dirty=true;HEART.dirty=true;sync();
+}
+$('#lang').onclick=()=>{ID=!ID;try{localStorage.setItem('echo-lang',ID?'id':'en')}catch{}applyLang()};
 // picker pictures come from the simulator itself, one per frame after load
 const todo=Object.keys(VIEWS);
 function thumbnail(){const v=todo.shift(),keep={...S};Object.assign(S,ZERO,VIEWS[v],{mode:0,phase:.05,frozen:true});drawEcho(true);
@@ -1420,7 +1450,7 @@ function tick(now){
   last=now;requestAnimationFrame(tick);
 }
 new ResizeObserver(()=>dirty=true).observe($('#screen'));
-sync();requestAnimationFrame(tick);
+applyLang();requestAnimationFrame(tick);
 setTimeout(startHeart,80);                             // the echo appears first; meshing the heart takes a moment
 </script>
 </html>
