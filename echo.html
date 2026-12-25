@@ -1,0 +1,1426 @@
+<!doctype html>
+<!-- Echo probe simulator of CARDIO PPDS MASTER. One self-contained page: no libraries, no requests except the
+     comparison stills in echo-media/. Renderer: tissue model -> polar acquisition -> point spread + speckle ->
+     persistence -> scan conversion. The anatomy is hand built and has not been reviewed by a cardiologist. -->
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulator probe echo - CARDIO PPDS MASTER</title>
+<meta name="description" content="Latihan orientasi probe echo transtorakal dengan gambar simulasi (alat bantu belajar, bukan untuk perawatan pasien).">
+<meta name="theme-color" content="#0c1014">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  :root{--bg:#0c1014;--panel:#141b22;--line:#26313c;--text:#e4eaef;--dim:#9caab7;--accent:#4fb8c9;--ink:#06232a;--ok:#5fd39a;--warn:#ffcf70;--ease:cubic-bezier(.2,.8,.2,1);color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+  body.hasMax{overflow:hidden}
+  [hidden]{display:none!important}
+  h1{font-size:20px;margin:0;font-weight:650} h2{font-size:15px;margin:0;font-weight:600}
+  button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .12s}
+  button:hover{border-color:#4a5b6a;background:#1a232c} button:active{transform:scale(.97)}
+  button[aria-pressed=true],button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+  :focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px 28px 64px}
+  header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:28px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--warn);font-size:13px;flex:1}
+  .tabs{display:flex;gap:4px;border:1px solid var(--line);border-radius:12px;padding:4px} .tabs button{border-color:transparent;border-radius:8px}
+  /* view picker */
+  .views{display:flex;gap:28px;overflow-x:auto;padding:4px 4px 14px;margin:0 -4px 20px;scrollbar-width:thin;scrollbar-color:#3d4c5a transparent;scroll-snap-type:x proximity}
+  .views fieldset{border:0;margin:0;padding:0;min-width:0;flex:none} .views legend{color:var(--dim);font-size:13px;padding:0 0 8px}
+  .views div{display:flex;gap:10px}
+  .card{position:relative;width:112px;padding:6px 6px 8px;font-size:13px;line-height:1.25;display:grid;gap:6px;justify-items:center;align-content:start;scroll-snap-align:center}
+  .card canvas{width:98px;height:80px;border-radius:6px;background:#000;display:block;opacity:.75;transition:opacity .2s}
+  .card:hover canvas,.card[aria-pressed=true] canvas{opacity:1}
+  .card.done::after{content:"✓";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#052416;font-weight:700;line-height:22px}
+  /* practice bar */
+  #practice{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:24px;display:grid;gap:14px;transition:border-color .4s,background .4s}
+  #practice.win{border-color:var(--ok);background:#12241c}
+  .steps{display:flex;gap:8px 22px;flex-wrap:wrap;list-style:none;margin:0;padding:0;color:var(--dim);font-size:14px}
+  .steps li{display:flex;gap:8px;align-items:center;transition:color .3s} .steps b{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:13px;transition:background .3s,color .3s}
+  .steps .now{color:var(--text)} .steps .now b{background:var(--accent);color:var(--ink);border-color:var(--accent)} .steps .past b{background:var(--ok);color:#052416;border-color:var(--ok)}
+  .guide{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center} #result{flex:1 1 260px;margin:0;font-size:17px;min-height:26px}
+  .meter{height:8px;border-radius:4px;background:#222d37;overflow:hidden} .meter i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--accent);transition:transform .25s,background .3s} .win .meter i{background:var(--ok)}
+  /* panels */
+  main{display:grid;gap:24px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"echo torso" "echo ctl";align-items:start;grid-template-rows:auto 1fr}
+  main.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"echo real" "torso ctl"}
+  .slot{min-width:0} #sEcho{grid-area:echo;position:sticky;top:16px;z-index:5} #sEcho .panel:not(.max) .screen{width:min(100%,max(340px,(100dvh - 340px)*1.23))} #sTorso{grid-area:torso} #sCtl{grid-area:ctl} #sReal{grid-area:real}
+  .panel{background:var(--panel);border-radius:16px;padding:16px;transform-origin:0 0}
+  .head{display:flex;align-items:center;gap:12px;margin-bottom:12px} .head h2{flex:1}
+  .icon{width:44px;padding:0;display:grid;place-items:center} .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .screen{position:relative;aspect-ratio:640/520;background:#000;border-radius:10px;overflow:hidden;margin:0 auto;cursor:grab;touch-action:pan-y}
+  .screen:active{cursor:grabbing} .screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block} #overlay{pointer-events:none}
+  .screen.hit{animation:hit 1.1s var(--ease)} @keyframes hit{0%{box-shadow:0 0 0 0 var(--ok)}30%{box-shadow:0 0 0 5px var(--ok)}100%{box-shadow:0 0 0 18px transparent}}
+  #badge{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--ok);color:#052416;font-weight:700;border-radius:40px;padding:10px 22px;pointer-events:none;transition:opacity .25s,transform .35s var(--ease);white-space:nowrap} #badge.on{opacity:1;transform:translate(-50%,-50%)}
+  #torso{width:100%;aspect-ratio:540/400;display:block;border-radius:10px;background:#0a0e12;cursor:grab;touch-action:pan-y}
+  .heartbox{position:relative;margin:0 auto} #torsoOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none} #hLoad{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px;pointer-events:none}
+  .seg{display:flex;gap:8px;margin-bottom:12px} .seg button{flex:1;padding:6px 8px;font-size:14px} .seg #hNames{flex:0 0 auto;padding:6px 14px;border-style:dashed}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px} .note{color:var(--dim);font-size:14px;margin:12px 0 0}
+  #caption{margin:16px 0 0} #caption b{font-size:17px} #caption span{display:block;color:var(--dim);font-size:15px}
+  .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--dim);margin-top:12px} .key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+  #air{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px;pointer-events:none;opacity:0;transition:opacity .2s} #air.on{opacity:1}
+  /* labels on the image */
+  .head button:not(.icon){padding:4px 12px;font-size:14px}
+  #tint{pointer-events:none;opacity:0;transition:opacity .25s} #tint.on{opacity:1}
+  #marks{position:absolute;inset:0;pointer-events:none} #marks svg{position:absolute;inset:0;width:100%;height:100%}
+  #marks g{opacity:0;transition:opacity .25s} #marks g.on{opacity:1} #marks line{stroke:#000a;stroke-width:3} #marks line+line{stroke:#b9ccd8;stroke-width:1} #marks circle{fill:#e4eaef;stroke:#000a}
+  #marks g.act line+line{stroke:var(--warn)} #marks g.act circle{fill:var(--warn)}
+  .mk{position:absolute;pointer-events:auto;min-height:0;padding:0 6px;border-radius:6px;font-size:12px;line-height:18px;white-space:nowrap;background:#0c1014d9;border-color:#3d4c5a;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s,background .2s,color .2s}
+  .mk.on{opacity:1;visibility:visible} .mk::after{content:"";position:absolute;inset:-4px} .mk:active{transform:none} .max .mk{font-size:14px;line-height:22px}
+  .mk:hover,.mk.act,#chips button.act{background:var(--warn);border-color:var(--warn);color:#241a02}
+  #chips{display:flex;gap:8px;margin-top:10px;padding:3px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3d4c5a transparent} #chips button{flex:none;min-width:44px;padding:2px 12px;font-size:13px} #quizBtn{border-style:dashed} .max #chips{flex-wrap:wrap;overflow:visible}
+  #part,#quiz{margin:16px 0 0} #part b{font-size:17px} #part i{font-style:normal;color:var(--dim);font-size:14px;margin-left:8px} #part span{display:block;font-size:15px;line-height:1.45}
+  #quiz p{margin:0 0 8px;font-size:15px;line-height:1.45} #quiz div{display:flex;flex-wrap:wrap;gap:8px} #quiz button{padding:4px 14px} #quiz button.right{border-color:var(--ok);background:#1d4633;color:var(--text)} #quiz button.wrong{border-color:#ff7a6e;background:#4a211d}
+  .telling #caption{display:none!important}
+  /* practice line inside the echo panel: on phones and when maximized the bar above is out of sight */
+  #mini{display:none;align-items:center;gap:12px;margin-top:10px} #mini p{flex:1;margin:0;font-size:15px;line-height:1.35} .max #mini{max-width:760px;width:100%;margin:14px auto 0}
+  .max #mini.on{display:flex} .max #mini.on+#caption span{display:none}
+  /* chest map */
+  .chest{position:relative;width:100%;max-width:300px;aspect-ratio:300/220;margin:0 auto 20px} .chest svg{width:100%;height:100%;display:block}
+  .chest button{position:absolute;transform:translate(-50%,-50%);padding:4px 12px;font-size:14px;background:#141b22e6;z-index:1} .chest button[aria-pressed=true]{background:var(--accent)}
+  .chest button.want{animation:want 1s ease-in-out 3 alternate} @keyframes want{to{box-shadow:0 0 0 7px #ffcf7066;border-color:var(--warn)}}
+  .ctl{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 10px;border-radius:10px;margin:0 -10px 4px;font-size:15px;transition:background .3s} .ctl output{font-variant-numeric:tabular-nums;color:var(--dim)} .ctl small{color:var(--dim);font-size:13px}
+  .ctl input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer} .ctl.want{background:#3a3018} .ctl.want output{color:var(--warn)}
+  summary{cursor:pointer;padding:10px 0;min-height:44px;font-size:15px;color:var(--dim)}
+  #realImg{width:100%;aspect-ratio:640/480;object-fit:contain;background:#000;border-radius:10px;display:block;cursor:zoom-in;margin:0 auto}
+  main.cmp #sEcho{position:relative;top:0}               /* side by side: nothing may cover the recording */
+  /* maximized */
+  .panel.max{position:fixed;inset:20px;z-index:50;overflow:auto;box-shadow:0 0 0 100vmax #05080bdd;display:flex;flex-direction:column} .slot.top{z-index:60!important}
+  .max .screen{width:min(100%,calc((100dvh - 330px)*1.23));flex:none;touch-action:none} .max .heartbox{width:min(100%,calc((100dvh - 230px)*1.35));flex:none} .max #torso{touch-action:none} .max #realImg{height:calc(100dvh - 170px);aspect-ratio:auto;cursor:zoom-out}
+  .max .bar{justify-content:center} .max #caption{text-align:center}
+  .back{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;font-size:15px;text-underline-offset:3px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #realNote a{color:var(--accent);display:inline-block;padding:6px 0}
+  @media (min-width:861px){                              /* maximized echo: image as large as the height allows, controls beside it */
+    #sEcho .panel.max{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:repeat(8,auto) 1fr;gap:0 28px;align-items:start}
+    .max .head{grid-column:1/-1} #sEcho .max .screen{grid-row:2/11;grid-column:1;width:min(100%,calc((100dvh - 140px)*1.23))} #sEcho .max>:not(.head):not(.screen){grid-column:2}
+    #sEcho .max #mini{flex-direction:column;align-items:stretch;margin:0 0 20px} #sEcho .max #caption{text-align:left;margin:0} #sEcho .max #chips{margin:0 0 16px} #sEcho .max .bar{flex-direction:column}
+  }
+  @media (min-width:861px) and (max-height:900px){       /* short laptop screens: a lower view strip leaves room for the image */
+    .wrap{padding-top:12px} header{margin-bottom:12px} .views{margin-bottom:10px;padding-bottom:6px} .views legend{padding-bottom:4px}
+    .card{width:96px;font-size:12px;gap:4px;padding:4px} .card canvas{width:78px;height:64px}
+    .panel{padding:12px} .head{margin-bottom:8px} .bar{margin-top:10px}
+    #sEcho .panel:not(.max) .screen{width:min(100%,max(340px,(100dvh - 345px)*1.23))}
+  }
+  @media (min-width:1200px){                             /* echo, heart and probe controls side by side */
+    .wrap{max-width:1600px}
+    main{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr) 290px;grid-template-areas:"echo torso ctl";grid-template-rows:auto;gap:18px}
+    main.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 290px;grid-template-areas:"echo real ctl" "torso torso ctl";grid-template-rows:auto auto}
+    main.cmp #sTorso .panel:not(.max) .heartbox{max-width:620px}
+    #sCtl .panel{padding:12px 14px} .chest{margin-bottom:10px}
+  }
+  /* phones and short landscape screens: the four windows become a row of buttons so image and sliders fit together */
+  @media (max-width:860px), (orientation:landscape) and (max-height:520px){
+    .wrap{padding:10px 12px 40px} header{margin-bottom:10px;gap:4px 12px} h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .tags{flex:1 1 100%;font-size:12px;line-height:1.4;gap:0 10px}
+    .views{gap:16px;margin-bottom:8px;padding:2px 4px 6px;scrollbar-width:none} .views::-webkit-scrollbar{display:none} .views legend{padding-bottom:4px;font-size:12px} .views div{gap:8px}
+    .card{width:86px;font-size:12px;padding:4px;gap:3px} .card canvas{width:74px;height:60px}
+    #sCtl .panel{padding:8px 10px} #sCtl .head{display:none}
+    .chest{display:flex;flex-wrap:wrap;gap:6px;max-width:none;aspect-ratio:auto;margin:0 0 4px} .chest svg{display:none} .chest button{position:static;transform:none;flex:1 1 auto;padding:4px 6px;font-size:12.5px}
+    .ctl{padding:2px 10px;margin-bottom:0} .ctl small{display:none}
+    #sEcho .panel:not(.max) .head{margin-bottom:4px;gap:8px} #sEcho .panel:not(.max) .head h2{font-size:14px}
+    #sEcho .panel:not(.max) #caption span,#sEcho .panel:not(.max) .key,#sEcho .panel:not(.max) .note,#sEcho .panel:not(.max) #chips{display:none}
+    #sEcho .panel:not(.max) #part,#sEcho .panel:not(.max) #quiz{margin-top:6px} #sEcho .panel:not(.max) #part span{font-size:13.5px;line-height:1.35}
+    #sEcho .panel:not(.max) .bar{margin-top:6px;gap:8px;flex-wrap:nowrap} #sEcho .panel:not(.max) .bar button{flex:1 1 auto;padding:4px 8px;font-size:14px}
+    .mk{font-size:11px;line-height:17px;padding:0 4px} #mini.on{display:flex} #sEcho .panel:not(.max) #mini.on~#caption{display:none}
+    #sTorso .panel:not(.max) .note{display:none}
+    .panel.max{inset:0;border-radius:0} .panel{scroll-margin:8px} #practice{padding:12px;margin-bottom:12px} .guide button{flex:1}
+    .tabs button{flex:1}
+  }
+  @media (max-width:860px){
+    .tabs{width:100%}
+    main,main.cmp{grid-template-columns:minmax(0,1fr);grid-template-areas:"echo" "real" "ctl" "torso";grid-template-rows:none;gap:12px}
+    #sEcho{top:0;margin:0 -12px;background:var(--bg)} .ctl{scroll-margin:58dvh 0 24px} .chest{scroll-margin:58dvh 0 24px}
+    #sEcho .panel:not(.max){border-radius:0 0 14px 14px;padding:4px 12px 8px;box-shadow:0 10px 18px #0c1014}
+    #sEcho .panel:not(.max) .screen{width:min(100%,39dvh*1.23)} #sEcho .panel:not(.max) #caption{margin-top:4px;font-size:14px} #sEcho .panel:not(.max) #caption b{font-size:14px}
+  }
+  @media (orientation:landscape) and (max-height:520px){ /* phone held sideways: image left, controls right */
+    .wrap{padding:6px 10px 30px;max-width:none} header{margin-bottom:4px} .tags{flex:1 1 200px} .tabs{width:auto}
+    main,main.cmp{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"echo ctl" "echo real" "echo torso";grid-template-rows:auto auto 1fr;gap:8px 10px}
+    #sEcho{position:sticky;top:0;margin:0;align-self:start}
+    #sEcho .panel:not(.max){padding:4px 8px 8px;border-radius:12px;box-shadow:none}
+    #sEcho .panel:not(.max) .screen{width:min(100%,calc((100dvh - 112px)*1.23))}
+    #sEcho .panel:not(.max) .head h2,#sEcho .panel:not(.max) #caption,#sEcho .panel:not(.max) #part{display:none}
+    .ctl{scroll-margin:8px} .chest{scroll-margin:8px}
+    #sEcho .panel.max{display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:repeat(8,auto) 1fr;gap:0 12px;align-items:start;padding:6px 10px}
+    .max .head{grid-column:1/-1;margin-bottom:4px} #sEcho .max .screen{grid-row:2/11;grid-column:1;width:min(100%,calc((100dvh - 66px)*1.23))} #sEcho .max>:not(.head):not(.screen){grid-column:2}
+    #sEcho .max .bar{flex-direction:column;margin-top:4px;gap:6px} #sEcho .max #chips{margin:0 0 8px}
+    .max .heartbox{width:min(100%,calc((100dvh - 120px)*1.35))} .max .note{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<div class="wrap">
+<header>
+  <a class="back" href="./index.html">Kembali ke CARDIO PPDS MASTER</a>
+  <h1>Latihan probe echo</h1>
+  <div class="tags"><span>Simulated image</span><span>Jantung normal</span><span>Belum ditinjau dokter</span><span>Alat bantu belajar, bukan untuk perawatan pasien</span></div>
+  <div class="tabs" role="group" aria-label="Pilih cara belajar"><button id="tExplore" aria-pressed="true">Jelajah</button><button id="tPractice" aria-pressed="false">Latihan</button></div>
+</header>
+<nav class="views" id="views" aria-label="Pilih view"></nav>
+<section id="practice" hidden aria-label="Latihan">
+  <ol class="steps"><li><b>1</b>Pilih target</li><li><b>2</b>Gerakkan probe</li><li><b>3</b>View cocok</li></ol>
+  <div class="guide"><p id="result" role="status" aria-live="polite"></p><button id="hint">Petunjuk</button><button id="solve">Tunjukkan jawaban</button><button id="next" class="primary" hidden>Target berikutnya</button></div>
+  <div class="meter" id="meter" role="progressbar" aria-label="Kedekatan dengan target" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+</section>
+<main>
+  <div class="slot" id="sEcho"><section class="panel" aria-label="Gambar echo">
+    <div class="head"><h2>Gambar echo</h2><button id="mLabel" aria-keyshortcuts="L" title="Tampilkan label struktur (tombol L)"></button><button class="icon" data-max></button></div>
+    <div class="screen" id="screen" tabindex="0" role="application" aria-label="Gambar echo simulasi. Panah kiri kanan memutar probe, panah atas bawah mengubah tilt, Enter memperbesar."><canvas id="echo" width="640" height="520"></canvas><canvas id="overlay" width="1280" height="1040"></canvas><canvas id="tint" width="192" height="156" aria-hidden="true"></canvas><div id="marks"><svg aria-hidden="true"></svg></div><div id="air" aria-hidden="true">Probe berpindah, belum ada kontak</div><div id="badge" aria-hidden="true">✓ View cocok</div></div>
+    <div id="chips" role="group" aria-label="Struktur di gambar ini" hidden><button id="quizBtn">Tebak struktur</button></div>
+    <div id="mini"><p aria-hidden="true"></p><button></button></div>
+    <p id="caption"><b></b><span></span></p>
+    <p id="part" aria-live="polite" hidden><b></b><i></i><span></span></p>
+    <div id="quiz" hidden><p role="status" aria-live="polite"></p><div></div></div>
+    <div class="key" id="key" hidden><span><i style="background:#80121a"></i>Darah sisi kiri</span><span><i style="background:#1a337a"></i>Darah sisi kanan</span><span><i style="background:#c77366"></i>Otot jantung</span><span><i style="background:#fffff0"></i>Katup</span><span><i style="background:#e6994d"></i>Dinding pembuluh dan atrium</span><span><i style="background:#eddd99"></i>Perikardium</span></div>
+    <div class="bar"><button id="mAnat" aria-pressed="false">Warna anatomi</button><button id="freeze">Jeda</button><button id="real" aria-pressed="false">Rekaman asli</button></div>
+    <p class="note">Geser gambar untuk menggerakkan probe. Klik gambar untuk memperbesar atau memperkecil. Ketuk label untuk penjelasan (tombol L: tingkat label).</p>
+  </section></div>
+  <div class="slot" id="sTorso"><section class="panel" aria-label="Posisi probe 3D">
+    <div class="head"><h2>Posisi probe pada jantung</h2><button class="icon" data-max></button></div>
+    <div class="seg" role="group" aria-label="Tampilan jantung 3D"><button data-h="solid" aria-pressed="true">Utuh</button><button data-h="glass" aria-pressed="false">Tembus</button><button data-h="cut" aria-pressed="false">Potong</button><button id="hNames" aria-pressed="true">Nama</button></div>
+    <div class="heartbox"><canvas id="torso" width="1080" height="800" tabindex="0" role="application" aria-label="Model jantung dan pembuluh besar 3D dengan probe. Panah memutar sudut pandang, Enter memperbesar."></canvas><canvas id="torsoOv" aria-hidden="true"></canvas><div id="hLoad">Menyiapkan model jantung…</div></div>
+    <p class="note">Geser probe untuk rotasi dan tilt. Geser area lain untuk memutar jantung. Potong membuang bagian di depan bidang echo, sehingga sayatannya sama dengan gambar echo. Model ilustrasi, belum ditinjau dokter.</p>
+  </section></div>
+  <div class="slot" id="sCtl"><section class="panel" aria-label="Kendali probe">
+    <div class="head"><h2>Letak probe di dada</h2></div>
+    <div class="chest" id="chest"><svg viewBox="0 0 300 220" aria-hidden="true" fill="none" stroke="#33424f" stroke-width="2" stroke-linecap="round"><path d="M118 0c0 18-8 24-34 30C44 38 26 50 22 84l-6 60M182 0c0 18 8 24 34 30 40 8 58 20 62 54l6 60M52 96l10 124M248 96l-10 124"/><path d="M143 44h14l-2 88-5 14-5-14z" fill="#1d2731"/><g stroke="#28343f"><path d="M143 56Q100 46 76 74M143 74Q92 66 68 100M143 92Q94 88 68 126M143 112Q98 112 72 152M146 134Q110 142 84 180M157 56Q200 46 224 74M157 74Q208 66 232 100M157 92Q206 88 232 126M157 112Q202 112 228 152M154 134Q190 142 216 180"/></g><path d="M158 84c26-8 50 14 52 46-26 10-58 4-66-18-4-12 2-24 14-28z" fill="#6b2f3355" stroke="#8a4a4c"/></svg></div>
+    <div id="sliders"></div>
+    <details id="more"><summary>Gerakan lain (rock dan geser)</summary></details>
+  </section></div>
+  <div class="slot" id="sReal" hidden><section class="panel" aria-label="Rekaman asli">
+    <div class="head"><h2>Rekaman asli</h2><button class="icon" data-max></button></div>
+    <img id="realImg" alt=""><p class="note" id="realNote"></p>
+  </section></div>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k), sub=(a,b)=>add(a,mul(b,-1));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>mul(a,1/Math.hypot(...a)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+// Heart coordinates (cm): z = apex to base, x = toward RV, y = anterior.
+const WIN={
+  par:{P:[3.8,6.58,7.6], d:[-.5,-.866,0], l:[0,0,1], depth:16},
+  api:{P:[.15,.35,-2.2], d:[0,-.1,1],     l:[-1,0,0], depth:14.5},
+  sub:{P:[11.2,-.2,1.2],  d:[-.88,-.05,.47], l:[0,0,-1], depth:19},
+  sup:{P:[-.75,-.2,19.4], d:[0,0,-1],      l:[-.77,-.63,0], depth:12},
+};
+const ZERO={rot:0,tilt:0,rock:0,su:0,sv:0};
+const VIEWS={
+  PLAX:{w:'par',rot:0,tilt:0}, 'PSAX (katup aorta)':{w:'par',rot:68,tilt:14}, 'PSAX (papilaris)':{w:'par',rot:90,tilt:-20,su:-1.2},
+  A4C:{w:'api',rot:0,tilt:0,rock:-5}, A2C:{w:'api',rot:-60,tilt:-4}, A3C:{w:'api',rot:-112,tilt:-3},
+  'Subcostal 4C':{w:'sub',rot:0,tilt:0}, Suprasternal:{w:'sup',rot:0,tilt:0},
+};
+// short name, group, what to look for, tint of the "what you see" line
+const INFO={
+  PLAX:['PLAX','RV di depan, septum, LV, katup mitral dan aorta, LA di belakang'],
+  'PSAX (katup aorta)':['PSAX aortic valve','Katup aorta di tengah, dikelilingi RA, RV, arteri pulmonalis, dan LA'],
+  'PSAX (papilaris)':['PSAX papillary','LV bulat dengan dua otot papilaris, RV berbentuk sabit'],
+  A4C:['A4C','Empat ruang jantung, apeks di atas'],
+  A2C:['A2C','Hanya LV, katup mitral, dan LA'],
+  A3C:['A3C','LV, katup mitral, LA, jalan keluar LV, dan katup aorta'],
+  'Subcostal 4C':['Subcostal 4C','Hati di dekat probe, lalu empat ruang jantung'],
+  Suprasternal:['Suprasternal','Arkus aorta dengan cabangnya, arteri pulmonalis kanan di bawahnya'],
+};
+const WNAME={par:'Parasternal',api:'Apikal',sub:'Subkostal',sup:'Suprasternal'};
+const CTRL=[['rot','Rotasi','putar probe pada porosnya','°',-180,180,1],['tilt','Tilt','angkat atau turunkan ekor probe','°',-45,45,1],['rock','Rock','goyang searah marker','°',-30,30,1],['su','Geser A','searah marker awal','cm',-3,3,.1],['sv','Geser B','menyamping','cm',-3,3,.1]];
+const S={w:'api',...ZERO,...VIEWS.A4C,mode:0,frozen:false,target:'',phase:0,practice:false};
+let fly=null;                                         // pose while the probe is in the air between two windows
+
+function pose(s){
+  const W=WIN[s.w], d0=norm(W.d), l0=norm(sub(W.l,mul(d0,dot(W.l,d0)))), n0=cross(l0,d0);
+  const r=s.rot*Math.PI/180, t=s.tilt*Math.PI/180, k=s.rock*Math.PI/180;
+  let l=sub(mul(l0,Math.cos(r)),mul(n0,Math.sin(r)));
+  const n=cross(l,d0);
+  let d=add(mul(d0,Math.cos(t)),mul(n,Math.sin(t)));
+  [d,l]=[add(mul(d,Math.cos(k)),mul(l,Math.sin(k))), sub(mul(l,Math.cos(k)),mul(d,Math.sin(k)))];
+  return {P:add(W.P,add(mul(l0,s.su),mul(n0,s.sv))), d, l, depth:W.depth};
+}
+/* ---------- echo rendering ----------
+   1 ACQ   polar buffer (beam x range): scatterer noise, echogenicity, attenuation from the tissue model
+   2 PSF   coherent sum over the point spread function -> speckle, axial derivative -> specular echo,
+           attenuation along the beam, side-lobe clutter, log compression, persistence
+   3 SCAN  polar -> screen */
+const gl=$('#echo').getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
+const HALF=40, HR=67; let BEAMS=256, SAMPLES=512;
+const DERIV=gl.getExtension('OES_standard_derivatives');
+const MODEL=parts=>(DERIV?'#extension GL_OES_standard_derivatives : enable\n':'')+(parts?'#define PARTS\n':'')+`precision highp float;
+uniform vec3 P,D,L; uniform float depth,sys,mvo,avo,win,seed; uniform sampler2D noiseT;
+int gId;                                           // for the anatomy colour mode
+int gPart;                                         // for the on-image labels
+// two independent smooth 3D noises from one fetch (z slices are packed as texture offsets)
+vec2 noise2(vec3 x){ vec3 i=floor(x),f=fract(x); vec4 t=texture2D(noiseT,(i.xy+mod(i.z,256.)*vec2(37.,17.)+f.xy+.5)/256.); return mix(t.yw,t.xz,f.z); }
+float cap(vec3 p,vec3 a,vec3 b,float ra,float rb){ vec3 q=p-a,c=b-a; float h=clamp(dot(q,c)/dot(c,c),0.,1.); return length(q-c*h)-mix(ra,rb,h); }
+float ell(vec3 p,vec3 r){ float a=length(p/r)+1e-4,b=length(p/(r*r))+1e-4; return a*(a-1.)/b; }
+float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,c=b-a; return length(q-c*clamp(dot(q,c)/dot(c,c),0.,1.)); }
+// leaflet hinged at radius H (height 0), closing to the pole, swinging down when open. rh=(radius, height above ventricle side)
+float leaf(vec2 rh,float H,float dip,float op,float swing){
+  float a0=atan(dip,H), a=mix(a0,swing,op), l=length(vec2(H,dip))+.06;
+  vec2 dir=vec2(-cos(a),-sin(a)); vec2 q=rh-vec2(H,0.); float t=clamp(dot(q,dir)/l,0.,1.);
+  return length(q-dir*l*t-vec2(dir.y,-dir.x)*(.34*op-.10)*sin(t*3.14))-mix(.012,.030,t);
+}
+// how squarely the beam (buffer y axis) meets the surface d: +1 leaving it, -1 entering it, 0 parallel
+float facing(float d,float r){ ${DERIV?`vec2 g=vec2(dFdx(d)*${BEAMS}./(max(r,.5)*radians(${2*HALF}.)),dFdy(d)*${SAMPLES}./depth); return g.y/(length(g)+.15);`:'return .7;'} }
+float covT(float d){ return 1.-smoothstep(-.02,.055,d); }
+float cov(float d){ return 1.-smoothstep(-.05,.05,d); }
+// p=(w,e,z) cm: e toward the anteroseptal wall, w toward the RA, z apex to base. returns echogenicity, attenuation. sets tissue coords
+vec2 tissue(vec3 p,float r,float beam,out vec3 m){
+  vec3 p0=p;
+  // --- motion: warp to the end-diastolic heart, so walls and speckle move together
+  float tv=smoothstep(1.5,4.,p.x);
+  p.z+=sys*(1.25+.5*tv)*smoothstep(-.3,7.,p.z)*(1.-.85*smoothstep(8.,12.5,p.z));
+  vec2 lc=vec2(-.30,-.17)*smoothstep(3.5,8.5,p.z);
+  vec2 c=p.xy-lc; float rho=length(c)+1e-4;
+  float sq=.72*sys*(1.-smoothstep(6.3,8.6,p.z))*smoothstep(-.3,1.8,p.z);
+  p.xy=lc+c*(1.+sq*min(rho/1.63,max(0.,1.-(rho-1.63)/1.75))/rho);
+  p.xy-=vec2(.0,-.10)*sys*smoothstep(7.,9.,p.z);
+  m=p;
+  vec2 wa=noise2(p*.42+2.5)-.5, wb=noise2(p*.95+9.)-.5; p+=vec3(wa.x,wa.y,-.5*wa.x-.5*wa.y)*.62+vec3(wb,0.)*.22;  // no real heart is an ellipsoid
+  vec2 nl=noise2(p*1.35)-.5, nm=noise2(p*3.1+7.)-.5;
+  float rough=nl.x*.30+nm.x*.16;
+  // --- left ventricle
+  vec3 q=vec3(p.xy-lc,min(p.z-5.5,0.)); float R=2.36-.10*smoothstep(6.,8.2,p.z);
+  float lvR=ell(q,vec3(R,R,5.05));
+  float lvO=max(ell(q-vec3(.0,.0,0.),vec3(R+.92,R+.92,5.65)),p.z-8.05);
+  float mvE=(length((p.xy-vec2(-.1,-1.))/vec2(1.85,1.33))-1.)*1.5;
+  float lv=max(lvR+rough,p.z-8.27);
+  float pap=min(cap(p,vec3(-1.95,-.55,2.5),vec3(-1.45,-.42,5.),.62,.36),cap(p,vec3(1.05,-1.75,2.5),vec3(.92,-1.3,5.),.62,.36))+nm.y*.3;
+  // --- aorta: LVOT, sinuses, ascending
+  vec3 A0=vec3(0.,1.35,8.35), ax=vec3(.1311,.2754,.9572); vec3 rel=p-A0; float hb=max(rel.z,0.); rel.xy+=vec2(.012,.034)*hb*hb; float h=dot(rel,ax); /* root curves back over the arch */ vec3 pr=rel-ax*h; float ar=length(pr);
+  float aR=1.10+.45*smoothstep(-.1,.8,h)-.25*smoothstep(1.1,2.,h)-.27*smoothstep(1.9,3.5,h)+.05*sys;
+  float ao=max(ar-aR,max(-h,p.z-12.9));
+  float lvot=max(cap(p,vec3(-.05,.75,6.6),A0,1.05,1.10),h-.12);
+  // --- arch, branches, descending aorta
+  vec3 M=vec3(-.45,-.45,12.7), u=vec3(-.3404,-.9403,0.), n=vec3(.9403,-.3404,0.); vec3 k=p-M; float ku=dot(k,u),kn=dot(k,n);
+  float arch=max(length(vec2(length(vec2(ku,max(k.z,0.)))-2.48,kn))-mix(1.10,.84,smoothstep(-2.,2.5,ku)),-k.z-1.);
+  float tube=arch;
+  vec3 kb=vec3(ku+.16*sin(k.z*1.5),kn+.12*sin(k.z*1.1+1.),k.z);
+  float br=min(cap(kb,vec3(-1.35,0.,1.9),vec3(-1.5,.55,6.2),.52,.42),min(cap(kb,vec3(-.1,0.,2.4),vec3(.1,-.25,6.4),.32,.26),cap(kb,vec3(1.1,0.,2.2),vec3(1.75,-.35,6.2),.38,.30)));
+  if(win==3.) br=max(br+.05+.07*smoothstep(4.0,5.6,k.z),k.z-5.3);                   // only the roots of the branches are clear
+  arch=smin(arch,br,win==3.?.22:.45);
+  // left brachiocephalic vein crossing in front of the branches: only the suprasternal window cuts it
+  float vein=9.; if(win==3.) vein=ell(vec3(ku+2.55,max(abs(kn)-1.4,0.),k.z-3.30),vec3(.92,.62,.44));
+  float dao=min(cap(p,vec3(-1.3,-2.8,12.6),vec3(-1.45,-4.2,10.2),.84,.96),min(cap(p,vec3(-1.45,-4.2,10.2),vec3(1.2,-4.75,8.5),.98,.98),cap(p,vec3(1.2,-4.75,8.5),vec3(3.2,-6.,6.),.98,.95)));
+  // --- atria
+  float la=ell(p-vec3(-.45,-1.35,10.2),vec3(2.95,1.95,2.0)+.18*sys);
+  la=smin(la,max(mvE,abs(p.z-8.9)-.8),.6);
+  la=smin(la,min(cap(p,vec3(-2.,-1.6,10.8),vec3(-4.4,-2.7,12.4),.6,.5),cap(p,vec3(.8,-2.,11.2),vec3(1.7,-3.4,13.2),.6,.45)),.4);
+  la=smin(la,cap(p,vec3(-1.9,-.3,9.5),vec3(-3.3,.6,9.1),.62,.46)+nm.x*.2,.35);
+  la=max(la,8.15-p.z);
+  if(win==3.) la=ell(p-vec3(-.45,-1.35,9.45),vec3(2.45,1.8,1.6))+nm.x*.22;   // from above only the roof of the atrium shows, under the RPA
+  vec3 T=vec3(3.45,1.5,7.55), tn=vec3(0.,.4,-.9165); vec3 tr=p-T; float th=dot(tr,tn), tR=length(tr-tn*th);
+  float ra=ell(p-vec3(3.75,.45,9.8),vec3(2.7,2.25,2.3)+.15*sys);
+  ra=smin(ra,max(tR-1.55,abs(th+.7)-.7),.6);
+  ra=smin(ra,cap(p,vec3(4.4,-.8,9.2),vec3(7.6,-5.4,5.6),.70,.80)+(win==1.?1.6:0.),.5);
+  ra=max(ra,th);
+  float ias=dot(p-vec3(1.95,.1,9.8),vec3(.94,.2,-.12))+nl.y*.12+.18*sin(p.z*1.1);
+  float iasT=.03+.09*smoothstep(.35,1.4,abs(p.z-10.1));
+  la=max(max(la,ias+iasT),.18-ao); ra=max(max(ra,iasT-ias),.2-ao);
+  // --- right ventricle, outflow tract, pulmonary artery
+  float rk=.30*sys;
+  vec3 rq=vec3(p.xy-vec2(1.95,1.85),min(p.z-5.6,0.));
+  float rv=ell(rq,vec3(3.0-rk,2.85-rk,4.15));
+  rv=smin(rv,length(p-vec3(3.35,1.9,6.2))-1.65+rk*.5,.8);
+  float rvS=max(rv,-th);                                                      // smooth outer surface; trabeculated inside
+  rv=max(rv+nl.y*.35+nm.y*.32,-th-.12);
+  float rvB=rv;
+  float ot=min(cap(p,vec3(1.6,2.8,6.2),vec3(-.1,4.42,9.2),1.15-rk*.5,.98-rk*.5),cap(p,vec3(-.1,4.42,9.2),vec3(-2.3,3.4,9.9),.98-rk*.5,.9));
+  rv=smin(rv,ot,.5); rvS=smin(rvS,ot,.5);
+  float pa=min(cap(p,vec3(-2.3,3.4,9.9),vec3(-3.,.9,11.2),.95,1.),min(cap(p,vec3(-3.,.9,11.2),vec3(-1.4,-.2,12.85),.85,.85),min(cap(p,vec3(-1.4,-.2,12.85),vec3(3.6,-.1,12.8),.80,.80),cap(p,vec3(-3.,.9,11.2),vec3(-3.3,-2.6,12.6),.85,.75))));
+  if(win==3.) pa+=nm.x*.22+nl.y*.14;
+  pa=max(pa,max(.18-ao,.2-arch))+(win==1.?1.4*smoothstep(9.8,10.8,p.z):0.);  // hidden behind lung from the apex
+  rv=max(max(rv,.2-ao),-lvO);
+  ra=max(ra,.05-lvO); la=max(la,.18-pa);
+  float band=cap(p,vec3(2.6,.95,3.4),vec3(4.7,2.1,5.0),.10,.13);
+  // --- tissue layers
+  float cs=min(cap(p,vec3(-1.9,-3.0,8.5),vec3(.7,-3.35,8.4),.20,.27),cap(p,vec3(.7,-3.35,8.4),vec3(2.7,-1.9,8.3),.27,.36));
+  float left=min(min(max(lv,-pap),lvot),min(la,min(ao,min(arch,dao)))), right=min(min(max(rv,-band),min(ra,cs)),pa);
+  right=min(right,vein);
+  float blood=min(left,right);
+  float muscle=min(lvO,rv-.36);
+  float thin=min(min(la,ra)-.17,min(min(ao,arch)-.17,min(pa-.14,dao-.15)));
+  thin=min(thin,vein-.07);
+  float env=smin(smin(min(lvO,rvS-.42),min(la,ra)-.22,.9),min(min(ao,arch)-.25,pa-.2),1.5);     // epicardial surface
+  float fat=noise2(mix(p0,p,cov(env-.5))*2.2+3.).x;
+  // outside the heart: lung (dark), haze behind the pericardium, chest wall, liver
+  float dist=min(env,dao-.15);
+  float far=smoothstep(3.,8.,r);
+  float fe=facing(env,r), be=max(fe,0.); be*=be;                          // be: directly behind a squarely hit surface
+  float streak=.12+1.9*pow(noise2(vec3(beam*9.,r*3.6,1.5)).x,1.6)*(.45+1.1*noise2(vec3(beam*3.5+4.,r*.9,8.5)).x); // reverberation arcs
+  float bg=.0035+.010*fat+(.015+be)*far*(win==2.?.55:1.)*(.50*exp(-max(dist,0.)*1.7)+.10*exp(-max(dist,0.)*.28))*streak;
+  if(win==0.) bg=mix(bg,(.03+.07*fat)*(.4+streak),1.-smoothstep(1.4,2.6,r));
+  if(win==1.) bg=mix(bg,(.02+.05*fat)*(.4+streak),1.-smoothstep(1.2,2.6,r));
+  if(win==3.) bg=max(bg,(.012+.13*fat*fat)*(1.-.45*smoothstep(4.,10.,r))*(.4+streak));
+  if(win==2.){ float lm=smoothstep(.05,.3,env)*(1.-smoothstep(9.,11.5,r)); float ves=abs(noise2(p0*.42+11.).x-.52);
+    bg=mix(bg,mix(.014,.030+.045*fat*fat,smoothstep(.02,.05,ves)),lm); }
+  float a=bg, at=.05;
+  float sq2=fe*fe, peri=smoothstep(-.05,.06,env)*(1.-smoothstep(.10,.38,env))*smoothstep(1.6,3.5,r);
+  if(win==3.) peri*=.35;                                                  // no pericardial sac up here
+  a=mix(a,(.05+.16*fat)*(.5+sq2),cov(env)); a=max(a,mix(.25,1.9,far)*(.05+.95*sq2*sq2)*peri*(.5+fat)*(win==1.?1.-.75*smoothstep(7.4,8.2,p.z):1.)); at+=peri*.35;
+  float fm=facing(lvR,r); fm*=fm;                                             // fibres run along the wall: weak echo when parallel to the beam
+  // fuzzy endocardium and wall-parallel laminae
+  float my=1.-smoothstep(-.07,.05,muscle), lam=noise2(vec3((lvO<.05?lvR:rv)*4.6,p.z*1.1,atan(c.x,c.y)*2.2+4.)).x;
+  a=mix(a,.105*(.42+.95*fm)*(.12+.75*fat+1.5*lam*lam)*(1.+1.1*nl.y)*(.35+.65*smoothstep(.0,.22,blood+nm.x*.2)),my); at=mix(at,.035,my);
+  float ft=facing(thin,r); a=mix(a,.020+.28*ft*ft*(.5+fat),cov(thin)*(1.-my));
+  if(win==1.) a=a*mix(.55,1.45,smoothstep(3.5,10.,r))+(.26*exp(-abs(dist)*1.1)*smoothstep(0.,.3,dist))*smoothstep(5.,10.5,r)*streak;
+  if(win==3.){
+    // patchy mediastinal fat, and the fascial planes of the neck in the near field
+    float patch=noise2(p0*1.25+31.).x, lay=noise2(vec3(r*4.6+1.6*noise2(vec3(beam*3.,r,2.)).x,beam*1.3,11.)).x;
+    a*=mix(1.,.06+1.05*patch,cov(env-.9));
+    a=mix((.012+.22*lay*lay*lay*lay)*(.55+.9*patch),a,smoothstep(1.5,2.7,r));
+    a=mix(a,(.004+.050*patch*patch)*(.3+1.4*lay),.92*smoothstep(2.6,3.4,k.z));  // loose tissue between the branches
+    vec2 wv=noise2(vec3(beam*5.5,r*.7,23.))-.5, br2=noise2(vec3(beam*8.,3.,41.));
+    float f1=(r-1.10-.16*wv.x-.3*beam*beam)/.070, f2=(r-2.05-.22*wv.y+.28*beam)/.080;
+    a=max(a,(.17*exp(-f1*f1)*(.45+.55*smoothstep(.2,.6,br2.x))+.12*exp(-f2*f2)*(.4+.6*smoothstep(.25,.7,br2.y)))*(.55+.8*patch)); // broken fascial planes under the skin
+    float fw=facing(tube,r); fw*=fw;                                     // bright where the wall faces the probe
+    a=max(a,(.025+.30*fw*(.35+patch))*cov(max(tube-.16,.20-br)));             // adventitia of the arch
+    a=max(a,(.03+.10*patch*lay)*cov(abs(br-.09)-.035));                          // thin walls of the branches
+  }
+  // fibrous skeleton: annuli, crux, mitro-aortic curtain
+  float ring=min(length(vec2(mvE,p.z-8.15))-.13,length(vec2(tR-1.60,th))-.10);
+  a=max(a,.40*cov(ring)*(.4+1.2*fat)); at+=cov(ring)*.5;
+  float bl=cov(blood); if(win==3.) bl*=mix(1.,.88,smoothstep(2.9,4.2,k.z));
+  float bf=.0022; if(win==3.) bf+=.05*fat*fat*smoothstep(.2,-.6,la)*step(la,ao);
+  if(win==3.) bf+=.0006+.011*smoothstep(7.,11.5,r)*(.3+1.4*fat)+.004*(1.-smoothstep(3.2,4.6,r));   // deep blood pools are hazy from above
+  a=mix(a,bf,bl*(1.-cov(ring)*.8)); at*=1.-bl;
+  // --- valves
+  vec2 mu=p.xy-vec2(-.1,-1.45); float mr=length(mu)+1e-4; mu/=mr; vec2 ma=mu/vec2(1.85,1.33), mo=vec2(0.,-.45/1.33);
+  float qa=dot(ma,ma),qb=dot(ma,mo),qc=dot(mo,mo)-1.; float H=(-qb+sqrt(qb*qb-qa*qc))/qa;
+  float mv=leaf(vec2(mr,p.z-8.15),H,.5,mvo,mix(1.05,1.35,smoothstep(-.5,.8,mu.y)));
+  float tvd=leaf(vec2(tR,-th),1.55,.4,mvo,1.2);
+  // aortic cusps: belly + three coaptation planes (Mercedes-Benz sign when closed)
+  vec3 e1=normalize(vec3(0.,1.,0.)-ax*ax.y), e2=cross(ax,e1); vec2 av2=vec2(dot(pr,e2),dot(pr,e1));
+  float an=atan(av2.x,av2.y)-.14; float s3=mod(an+1.0472,2.0944)-1.0472; // commissures at +-60 and 180 deg: a Y at 10, 2, 6 o'clock in PSAX. The .14 turn keeps the PLAX plane beside the posterior commissure
+  float rise=.75*pow(abs(s3)/1.0472,2.);                                              // hinge line climbs to the commissure
+  float av=9.;
+  if(h>-.3&&h<2.2&&ar<aR+.1){
+    vec2 hinge=vec2(aR,.05+rise), tip=mix(vec2(.05,.72),vec2(aR*.80,1.45),avo);
+    vec2 g=vec2(ar,h); vec2 mid=mix(hinge,tip,.5)+vec2(.10,-.22)*(1.-avo);
+    av=min(seg(g,hinge,mid),seg(g,mid,tip))-.012;
+    float pl=ar*sin(1.0472-abs(s3)); float top=.95+.55*ar/aR;
+    av=min(av,mix(max(max(pl-.018,abs(h-top+.25)-.3),ar-aR),9.,step(.25,avo)));
+  }
+  vec3 pc=vec3(-2.3,3.4,9.9), pg=vec3(-.6155,-.7473,.2502); vec3 pq=p-pc; float ph=dot(pq,pg); float prr=length(pq-pg*ph);
+  float pv=seg(vec2(prr,ph),vec2(.92,0.),mix(vec2(.02,.45),vec2(.75,.9),avo))-.012;
+  float ch=min(cap(p,vec3(-1.45,-.42,5.),vec3(-1.0,-1.1,mix(7.6,6.6,mvo)),.02,.02),cap(p,vec3(.92,-1.3,5.),vec3(.8,-1.3,mix(7.6,6.6,mvo)),.02,.02));
+  float fv=facing(mv,r),fa=facing(av,r),ftv=facing(tvd,r);                    // leaflets edge-on to the beam fade out
+  float val=max(max(covT(mv)*(.22+.9*fv*fv),covT(tvd)*(.18+.7*ftv*ftv)),max(covT(av)*(.30+.8*fa*fa),covT(pv)*.6))*cov(blood-.12);
+  a=max(a,.34*val*(.15+1.7*noise2(p*2.7+5.).y)); a=max(a,.035*cov(ch)*bl);
+  // suprasternal: lung closes the window on both sides and lies over whatever is behind it
+  float lung=0.;
+  if(win==3.){
+    float w1=noise2(vec3(r*.9,beam*4.,3.)).x, w2=noise2(vec3(r*1.1+5.,beam*4.,7.)).x;
+    float lr=smoothstep(-.07,.11,beam-(.50-.17*smoothstep(4.,10.,r))+(w1-.5)*.30)*smoothstep(2.0,3.8,r);
+    float ll=smoothstep(-.09,.12,(-.52+.24*smoothstep(5.5,10.5,r))-beam+(w2-.5)*.30)*smoothstep(2.6,4.6,r);
+    lung=max(lr,.85*ll);
+    float rev=noise2(vec3(r*2.4,beam*1.7,17.)).x, grain=noise2(vec3(beam*24.,r*4.5,9.)).x;
+    a=mix(a,(lr>ll?.050+.105*rev*rev:.008+.035*rev*rev)*(.45+1.1*grain)*(1.-.50*smoothstep(6.,11.5,r)),lung*.96);
+    at=mix(at,.045,lung);
+  }
+  // ids for the colour mode
+  gId=0; if(env<.18)gId=3; if(env<0.)gId=6; if(thin<0.)gId=5; if(muscle<0.)gId=2; if(ring<0.)gId=4; if(blood<0.)gId=left<right?1:7; if(min(min(mv,tvd),min(av,pv))<.03&&blood<.1)gId=4;
+#ifdef PARTS
+  // one id per named structure, later lines win. Numbers match PARTS in the script.
+  int pid=0;
+  if(win==2.&&env>.3&&r<9.5)pid=40;                                              // liver
+  if(win!=3.&&env>.02&&env<.24&&r>1.6)pid=39;                                             // pericardium
+  if(muscle<0.){
+    float w=degrees(atan(c.y,c.x));                                            // wall by its direction around the LV axis
+    pid=34; if(lvO<0.){ pid=w<-122.?30:w<-65.?31:w<-20.?32:w<100.?28:w<170.?29:30; if(p.z<1.3)pid=33; }   // PLAX = anteroseptal + inferolateral
+  }
+  if(blood<.03){
+    float best=9.;
+    #define PICK(f,i) if(f<best){best=f;pid=i;}
+    PICK(max(lv,-pap),1) PICK(lvot,2) PICK(max(rv,-band),3) PICK(la,5) PICK(ra,6) PICK(ao,7) PICK(arch,9) PICK(dao,13) PICK(pa,14) PICK(cs,18)
+    if(pid==1&&lvot<0.&&p.z>6.9)pid=2; else if(pid==2&&p.z<=6.9)pid=1;
+    if(pid==3&&ot<rvB)pid=4;
+    if(pid==7&&h>2.2)pid=8;
+    if(pid==9&&ku<-1.2&&p.z<13.6)pid=8;                                        // rising limb below the top of the arch
+    if(pid==9&&br<tube){
+      float b1=cap(kb,vec3(-1.35,0.,1.9),vec3(-1.5,.55,6.2),.52,.42), b2=cap(kb,vec3(-.1,0.,2.4),vec3(.1,-.25,6.4),.32,.26), b3=cap(kb,vec3(1.1,0.,2.2),vec3(1.75,-.35,6.2),.38,.30);
+      pid=b1<min(b2,b3)?10:b2<b3?11:12;
+    }
+    if(pid==14){
+      float m1=cap(p,vec3(-2.3,3.4,9.9),vec3(-3.,.9,11.2),.95,1.), rr=min(cap(p,vec3(-3.,.9,11.2),vec3(-1.4,-.2,12.85),.85,.85),cap(p,vec3(-1.4,-.2,12.85),vec3(3.6,-.1,12.8),.80,.80)), ll=cap(p,vec3(-3.,.9,11.2),vec3(-3.3,-2.6,12.6),.85,.75);
+      if(min(rr,ll)<m1)pid=rr<ll?15:16;
+    }
+    if(pid==5&&ell(p-vec3(-.45,-1.35,10.2),vec3(2.95,1.95,2.0)+.18*sys)>.15){
+      if(cap(p,vec3(-1.9,-.3,9.5),vec3(-3.3,.6,9.1),.62,.46)<.12)pid=19;
+      else if(min(cap(p,vec3(-2.,-1.6,10.8),vec3(-4.4,-2.7,12.4),.6,.5),cap(p,vec3(.8,-2.,11.2),vec3(1.7,-3.4,13.2),.6,.45))<.05)pid=20;
+    }
+    if(pid==6&&cap(p,vec3(4.4,-.8,9.2),vec3(7.6,-5.4,5.6),.70,.80)<.05&&ell(p-vec3(3.75,.45,9.8),vec3(2.7,2.25,2.3)+.15*sys)>.3)pid=17;
+  }
+  if(blood>=.03&&la<.42&&ra<.42&&p.z>8.5)pid=35;                             // wall with an atrium on both sides
+  if(pap<.03&&lv<0.)pid=cap(p,vec3(-1.95,-.55,2.5),vec3(-1.45,-.42,5.),.62,.36)<cap(p,vec3(1.05,-1.75,2.5),vec3(.92,-1.3,5.),.62,.36)?36:37;
+  if(band<.05&&rv<.05)pid=38;
+  // the three aortic cusps: the pocket of the root at valve level, split at the commissures
+  if(h>-.15&&h<(abs(dot(cross(D,L),ax))>.7?1.5:1.15)&&ar<aR&&min(ao,lvot)<.03){ float w=an<-3.14159?an+6.28319:an; pid=abs(w)<1.0472?24:w>0.?25:26; }   // RCC in front, LCC toward LA/PA, NCC toward the atrial septum
+  if(pv<.11&&blood<.12)pid=27;
+  if(tvd<.11&&blood<.12)pid=23;
+  if(mv<.11&&blood<.12){ vec2 hp=vec2(-.1,-1.45)+mu*H; pid=hp.y>-.55-.09*hp.x?21:22; }   // which side of the commissures it hinges on
+  if(vein<.03)pid=42;
+  if(lung>.55)pid=0;
+  gPart=pid;
+#endif
+  return vec2(a,at);
+}
+`;
+const ACQ=()=>MODEL()+`varying vec2 uv;
+void main(){
+  float r=uv.y*depth, th=(uv.x*2.-1.)*radians(${HALF}.);
+  vec3 m; vec2 t=tissue(P+(D*cos(th)+L*sin(th))*r,r,th,m);
+  vec2 s=noise2(mat3(.80,.36,-.48,-.60,.48,-.64,0.,.80,.60)*m*19.);
+  gl_FragColor=vec4(s,sqrt(clamp(t.x,0.,1.)),clamp(t.y,0.,1.));
+}`;
+const ANAT=()=>MODEL(true)+`uniform vec2 res; uniform float parts;
+void main(){
+  vec2 v=(vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)*(640./res.x)-vec2(320.,18.))*depth/486.; float r=length(v), th=atan(v.x,v.y);
+  if(r>depth||abs(th)>radians(${HALF}.)){ gl_FragColor=vec4(0,0,0,1); return; }
+  vec3 m; tissue(P+(D*cos(th)+L*sin(th))*r,r,th,m);
+  if(parts>.5){ gl_FragColor=vec4(float(gPart)/255.,0,0,1); return; }
+  vec3 c=vec3(.09,.10,.12);
+  if(gId==1)c=vec3(.50,.07,.10); else if(gId==7)c=vec3(.10,.20,.48); else if(gId==2)c=vec3(.78,.45,.40); else if(gId==3)c=vec3(.93,.87,.60);
+  else if(gId==4)c=vec3(1.,1.,.9); else if(gId==5)c=vec3(.90,.60,.30); else if(gId==6)c=vec3(.45,.40,.25);
+  gl_FragColor=vec4(c,1);
+}`;
+const PSF=()=>`precision highp float; varying vec2 uv; uniform sampler2D acq,prev,noiseT; uniform float depth,seed,keep,win;
+vec4 A(vec2 p){ vec4 t=texture2D(acq,p); t.b*=t.b; return t; }
+void main(){
+  float r=uv.y*depth; vec2 px=vec2(1./${BEAMS}.,1./${SAMPLES}.);
+  // lateral beam width in radians: diffraction limit plus defocus away from the focal zone
+  float sg=(.0110+.030/(r+1.2)+.0009*max(r-8.,0.)+.16*exp(-r*1.3))/radians(${2*HALF}.);
+  vec2 s=vec2(0.),s2=vec2(0.); float m=0.,up=0.,dn=0.,W=0.;
+  for(int j=-7;j<=7;j++){ float x=float(j)*.34, w=exp(-.5*x*x); W+=w; float X=uv.x+x*sg;
+    vec4 a=A(vec2(X,uv.y-1.4*px.y)), b=A(vec2(X,uv.y)), c=A(vec2(X,uv.y+1.4*px.y));
+    s+=w*(b.b*(b.rg-.5)-.55*(a.b*(a.rg-.5)+c.b*(c.rg-.5)));            // zero-mean axial pulse
+    s2+=w*(a.b*(a.gr-.5)-c.b*(c.gr-.5));
+    m+=w*(a.b+b.b*2.+c.b)*.25; up+=w*a.b; dn+=w*c.b; }
+  m/=W;
+  float env=length(s)*1.25+length(s2)*.8;
+  float spec=abs(up-dn)/W;
+  // shadowing: attenuation integrated along the beam at fixed ranges
+  float loss=0.; for(int i=0;i<28;i++){ float y=(float(i)+.5)/28.; loss+=texture2D(acq,vec2(uv.x,y)).a*clamp((uv.y-y)*28.+.5,0.,1.); }
+  loss*=depth/28.;
+  // side lobes and reverberation haze
+  float cl=0.; for(int i=1;i<=4;i++){ float o=float(i)*.045; cl+=(A(vec2(uv.x+o,uv.y)).b+A(vec2(uv.x-o,uv.y)).b)/float(i); }
+  vec4 n=texture2D(noiseT,vec2(uv.x*.93+seed*.37,uv.y*1.9+seed*.71)), lf=texture2D(noiseT,vec2(uv.x*.035+.2,uv.y*.012+.4)), n2=texture2D(noiseT,uv*vec2(.10,.8)+.13);
+  float e=env*1.05+m*.20+spec*1.0*(.55+.9*n2.x);
+  e*=mix(win==3.?.62:.22,1.,smoothstep(0.,3.,r))*(win==3.?1.-.55*smoothstep(7.,11.5,r):1.)*exp(-min(loss,1.7))*(.35+1.3*lf.x);
+  float near=exp(-r*1.6)*.035*(1.+.8*sin(r*17.))+exp(-r*.55)*.018+(win==1.?.012*exp(-r*.24):0.);
+  e+=(cl*.014+near*(win==2.?.35:1.))*(.35+1.3*n2.y*n2.y+.3*n.y);
+  if(win==3.) e+=(.0009+.0048*smoothstep(5.,10.,r))*(.35+1.1*n.y*n.x+.5*lf.y);
+  e+=.0021*(.35+uv.y)*(.3+1.4*n.x);                                    // receiver noise after time-gain
+  float g=clamp((20.*log(e+1e-6)/2.302585+50.)/47.,0.,1.);
+  g=g*g*(1.75-.75*g);
+  gl_FragColor=vec4(vec3(mix(g,texture2D(prev,uv).r,keep)),1.);
+}`;
+const SCAN=()=>`precision highp float; uniform sampler2D img; uniform vec2 res; uniform float depth;
+void main(){
+  vec2 v=(vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)-vec2(res.x*.5,18.))/(res.y-34.); float r=length(v), th=atan(v.x,v.y)/radians(${HALF}.);
+  float edge=(1.-smoothstep(.994,1.,abs(th)))*(1.-smoothstep(.996,1.,r));
+  if(edge<=0.){ gl_FragColor=vec4(0,0,0,1); return; }
+  vec2 p=vec2(th*.5+.5,r);
+  float g=texture2D(img,p).r*.4+.15*(texture2D(img,p+vec2(.0025,0.)).r+texture2D(img,p-vec2(.0025,0.)).r+texture2D(img,p+vec2(0.,.0022)).r+texture2D(img,p-vec2(0.,.0022)).r);
+  g*=mix(.55,1.,1.-smoothstep(.72,1.,abs(th)))*mix(1.,.72,smoothstep(.8,1.,r));
+  gl_FragColor=vec4(vec3(g*edge)*vec3(.985,.99,1.),1);
+}`;
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){throw Error(gl.getShaderInfoLog(s))}return s}
+function program(fs){const p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0,1);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  const loc={};return{p,u:n=>n in loc?loc[n]:loc[n]=gl.getUniformLocation(p,n)}}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+function texture(w,h,data,wrap){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+  for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+  for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,wrap);return t}
+function target(){const t=texture(BEAMS,SAMPLES,null,gl.CLAMP_TO_EDGE),f=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f}}
+const noiseTex=(()=>{let s=12345;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff, g=()=>[...Array(65536)].map(()=>Math.floor(rnd()*256));
+  const a=g(),b=g(),d=new Uint8Array(262144);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=y*256+x,j=((y+17)&255)*256+((x+37)&255);d.set([a[j],a[i],b[j],b[i]],i*4)}
+  return texture(256,256,d,gl.REPEAT)})();
+let pAcq,pAnat,pPsf,pScan,acqT,imgA,imgB;
+function setup(beams,samples){BEAMS=beams;SAMPLES=samples;
+  [pAcq,pAnat,pPsf,pScan]=[ACQ,ANAT,PSF,SCAN].map(f=>program(f()));[acqT,imgA,imgB]=[target(),target(),target()]}
+setup(...(new URLSearchParams(location.search).get('q')==='low'?[160,320]:[256,512]));
+// slow GPU: fall back once to a coarser acquisition grid
+let slow=0; function watchSpeed(fps){if(BEAMS>160&&document.visibilityState==='visible'){slow=fps<24?slow+1:0;if(slow>=3)setup(160,320)}}
+const bind=(unit,t)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t)};
+
+const ramp=(p,a,b)=>{const t=Math.max(0,Math.min(1,(p-a)/(b-a)));return t*t*(3-2*t)};
+const contraction=p=>p<.38?Math.sin(p/.38*Math.PI/2)**1.3:Math.max(0,1-(p-.38)/.22)**1.6;
+// phase 0 = R wave. Mitral: E wave, partial closure in diastasis, A wave. Aortic: open during ejection.
+const mitralOpen=p=>Math.max(ramp(p,.43,.50)*(1-.55*ramp(p,.56,.68)),.85*ramp(p,.80,.87))*(1-ramp(p,.93,1));
+const aorticOpen=p=>ramp(p,.05,.08)*(1-ramp(p,.36,.40));
+let lastKey='';
+const wez=a=>[.866*a[0]-.5*a[1],.5*a[0]+.866*a[1],a[2]];
+function setModel(g,q){gl.useProgram(g.p);gl.uniform3fv(g.u('P'),wez(q.P));gl.uniform3fv(g.u('D'),wez(q.d));gl.uniform3fv(g.u('L'),wez(q.l));
+  gl.uniform1f(g.u('depth'),q.depth);gl.uniform1f(g.u('sys'),contraction(S.phase));gl.uniform1f(g.u('mvo'),mitralOpen(S.phase));
+  gl.uniform1f(g.u('avo'),aorticOpen(S.phase));gl.uniform1f(g.u('win'),'par api sub sup'.split(' ').indexOf(S.w));gl.uniform1i(g.u('noiseT'),0)}
+function drawEcho(bare){
+  const q=(!bare&&fly)||pose(S), model=g=>setModel(g,q);
+  bind(0,noiseTex);
+  if(S.mode){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,640,520);model(pAnat);gl.uniform2f(pAnat.u('res'),640,520);gl.uniform1f(pAnat.u('parts'),0);gl.drawArrays(gl.TRIANGLES,0,3);if(!bare)drawOverlay(q);return}
+  gl.viewport(0,0,BEAMS,SAMPLES);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,acqT.f);model(pAcq);gl.drawArrays(gl.TRIANGLES,0,3);
+  // persistence only while the probe is still, so a slider move never leaves a ghost
+  const key=[bare,S.w,S.rot,S.tilt,S.rock,S.su,S.sv].join(), still=key===lastKey&&!S.frozen;lastKey=key;
+  gl.useProgram(pPsf.p);bind(1,acqT.t);bind(2,imgA.t);gl.bindFramebuffer(gl.FRAMEBUFFER,imgB.f);
+  gl.uniform1i(pPsf.u('noiseT'),0);gl.uniform1i(pPsf.u('acq'),1);gl.uniform1i(pPsf.u('prev'),2);
+  gl.uniform1f(pPsf.u('depth'),q.depth);gl.uniform1f(pPsf.u('win'),'par api sub sup'.split(' ').indexOf(S.w));gl.uniform1f(pPsf.u('keep'),still?.35:0);gl.uniform1f(pPsf.u('seed'),S.frozen?.31:Math.random());
+  gl.drawArrays(gl.TRIANGLES,0,3);[imgA,imgB]=[imgB,imgA];
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,640,520);
+  gl.useProgram(pScan.p);bind(1,imgA.t);gl.uniform1i(pScan.u('img'),1);gl.uniform2f(pScan.u('res'),640,520);gl.drawArrays(gl.TRIANGLES,0,3);
+  if(!bare)drawOverlay(q);
+}
+/* machine-style overlay; deliberately marked as simulated, no patient, institution or vendor data */
+const oc=$('#overlay').getContext('2d');
+const ecg=p=>{const g=(c,w,a)=>{const d=((p-c+1.5)%1)-.5;return a*Math.exp(-d*d/(2*w*w))};
+  return g(-.14,.022,.13)+g(-.022,.006,-.12)+g(0,.008,1)+g(.022,.008,-.25)+g(.33,.045,.24)};
+function drawOverlay(q){
+  const c=oc,z=clamp(560/(oc.canvas.clientWidth||560),1,1.75),font=(n,b='')=>c.font=`${b}${n*z}px Verdana,sans-serif`;
+  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,640,520);
+  const k=486/q.depth,a=HALF*Math.PI/180;font(11);c.lineWidth=1;
+  for(let d=0;d<=q.depth;d++){const x=320-Math.sin(a)*d*k-4,y=18+Math.cos(a)*d*k,l=d%5?3:8;
+    c.strokeStyle=d%5?'#8d8a5c':'#e8e29a';c.beginPath();c.moveTo(x,y);c.lineTo(x-l*Math.cos(a),y-l*Math.sin(a));c.stroke();
+    if(d&&d%5===0&&x>28*z){c.fillStyle='#e8e29a';c.textAlign='right';c.fillText(d,x-11,y)}}
+  c.textAlign='left';c.fillStyle='#f2e53a';font(16,'bold ');c.fillText('V',334,8+9*z);          // marker side = right of the screen
+  const g=c.createLinearGradient(0,16,0,112);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(612,16,13,96);c.strokeStyle='#444';c.strokeRect(612,16,13,96);
+  font(11);c.fillStyle='#b9c3b0';c.fillText('SIMULATED IMAGE',10,6+11*z);c.fillText('bukan rekaman pasien',10,6+25*z);
+  c.textAlign='right';c.fillStyle='#e8e29a';c.fillText(HR+' HR',628,506-15*z);c.fillText(q.depth.toFixed(1)+' cm',628,506);c.textAlign='left';
+  const X=12,Y=492,W=126,H=30;c.strokeStyle='#39c98f';c.lineWidth=1.2*z;c.beginPath();
+  for(let i=0;i<=W;i++)c[i?'lineTo':'moveTo'](X+i,Y-H*ecg((i/W*2+.85)%1));c.stroke();             // two beats
+  const m=X+W*(((S.phase-.85+1)%1)/2);c.strokeStyle='#ff5a4d';c.beginPath();c.moveTo(m,Y-H-6);c.lineTo(m,Y+9);c.stroke();
+}
+/* ---------- 3D view of heart, probe and cutting sector ----------
+   An anatomical surface model in the same coordinates and proportions as the echo tissue model: ventricles and atria are
+   meshed once from distance functions, vessels and coronaries are swept tubes. "Potong" removes the half in front of
+   the scan plane and lays the anatomy colour image on it, so the cut face is by construction what the echo slices. */
+const YAW={par:-.42,api:.22,sub:.18,sup:-.28}, MID={par:[1.6,1.2,8.8],api:[.8,0,7.2],sub:[3.6,0,7.2],sup:[.3,0,12]}, ZOOM={par:15.5,api:15.5,sub:14,sup:15.5}; let yaw=YAW.api,pitch=.22,ghost=null,mid=MID.api;
+const toXyz=pts=>pts.map(([w,e,z])=>[.866*w+.5*e,-.5*w+.866*e,z]), X=p=>toXyz([p])[0];
+const fanOf=q=>[q.P,...[...Array(25)].map((_,i)=>{const a=(-HALF+i*HALF/12)*Math.PI/180;return add(q.P,mul(add(mul(q.d,Math.cos(a)),mul(q.l,Math.sin(a))),q.depth*.86))}),q.P];
+const ROLL=.5;                                       // the heart lies obliquely in the chest: base toward the right shoulder
+let cyaw=-.22,cpitch=.12;                            // extra turn of the cut view away from dead-on
+const HEART={mode:'solid',names:true,ok:false,dirty:true,cam:null,mid:[...MID.api],k:17,at:0,tex:0,texKey:'',texAt:0,pending:false};
+const unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+function camTarget(){
+  if(HEART.mode==='cut'&&HEART.ok){                  // oriented like the echo image: probe on top, marker to the right
+    const q=fly||pose(S); let x=q.l,y=mul(q.d,-1),z=cross(q.d,q.l);
+    const c=Math.cos(cyaw),s=Math.sin(cyaw); [x,z]=[add(mul(x,c),mul(z,s)),sub(mul(z,c),mul(x,s))];
+    const c2=Math.cos(cpitch),s2=Math.sin(cpitch); [y,z]=[sub(mul(y,c2),mul(z,s2)),add(mul(z,c2),mul(y,s2))];
+    return {R:[x,y,z],mid:add(q.P,mul(q.d,q.depth*.47)),k:Math.min(34,350/q.depth)};
+  }
+  const x0=[-Math.cos(yaw),Math.sin(yaw),0], z0=[Math.sin(yaw),Math.cos(yaw),0], up=[0,0,1];
+  const y1=sub(mul(up,Math.cos(pitch)),mul(z0,Math.sin(pitch))), z=add(mul(z0,Math.cos(pitch)),mul(up,Math.sin(pitch)));
+  const c=Math.cos(ROLL),s=Math.sin(ROLL);
+  return {R:[sub(mul(x0,c),mul(y1,s)),add(mul(x0,s),mul(y1,c)),z],mid,k:HEART.ok?ZOOM[fly?S.w:(tween?tween.b.w:S.w)]:15.5};
+}
+// turn the whole-heart view so that the scan plane of a window or view is seen reasonably face-on
+function facingView(s){
+  const q=pose(s), n=unit(cross(q.d,q.l)); let best=[YAW[s.w],.22], top=-9;
+  for(let y=-1.1;y<=1.1;y+=.05)for(let p=-.1;p<=.75;p+=.05){
+    const z=[Math.sin(y)*Math.cos(p),Math.cos(y)*Math.cos(p),Math.sin(p)];
+    const score=Math.min(Math.abs(dot(n,z)),.75)-.22*(y-YAW[s.w])**2-.35*(p-.22)**2;
+    if(score>top){top=score;best=[y,p]}}
+  return best;
+}
+function proj(p){
+  const C=HEART.cam||camTarget(), c=sub(p,HEART.cam?HEART.mid:C.mid), R=HEART.cam||C.R, k=HEART.cam?HEART.k:C.k;
+  return [270+dot(c,R[0])*k, 200-dot(c,R[1])*k, dot(c,R[2])];
+}
+
+/* ----- geometry ----- */
+function heartGeometry(){
+  const step=Math.min(screen.width,screen.height)<700?.25:.2;
+  const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+  const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
+  const len=Math.hypot;
+  const cap=(x,y,z,a,b,ra,rb)=>{const cx=b[0]-a[0],cy=b[1]-a[1],cz=b[2]-a[2],qx=x-a[0],qy=y-a[1],qz=z-a[2];
+    const h=clamp((qx*cx+qy*cy+qz*cz)/(cx*cx+cy*cy+cz*cz),0,1);return len(qx-cx*h,qy-cy*h,qz-cz*h)-(ra+(rb-ra)*h)};
+  const ell=(x,y,z,a,b,c)=>{const k0=len(x/a,y/b,z/c)+1e-4,k1=len(x/(a*a),y/(b*b),z/(c*c))+1e-4;return k0*(k0-1)/k1};
+  const hash=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
+  const noise=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),u=x-i,v=y-j,w=z-k,f=t=>t*t*(3-2*t),a=f(u),b=f(v),c=f(w);
+    const l=(p,q,t)=>p+(q-p)*t;
+    return l(l(l(hash(i,j,k),hash(i+1,j,k),a),l(hash(i,j+1,k),hash(i+1,j+1,k),a),b),l(l(hash(i,j,k+1),hash(i+1,j,k+1),a),l(hash(i,j+1,k+1),hash(i+1,j+1,k+1),a),b),c)};
+  // same primitives as the echo tissue model (w toward RA, e toward anterior, z apex to base)
+  const lvO=(x,y,z)=>{const s=sm(3.5,8.5,z),qx=x+.30*s,qy=y+.17*s,R=2.36-.10*sm(6,8.2,z);
+    return smin(ell(qx,qy,Math.min(z-5.5,0),R+.92,R+.92,5.65),99,.1)+Math.max(0,z-7.9)*1.6};
+  const tri=(x,y,z)=>.4*(y-1.5)-.9165*(z-7.55);                     // signed height above the tricuspid plane (toward apex +)
+  const rvO=(x,y,z)=>{const rv=smin(ell(x-1.95,y-1.85,Math.min(z-5.6,0),3.0,2.85,4.15),len(x-3.35,y-1.9,z-6.2)-1.65,.8);
+    const body=Math.max(rv,-tri(x,y,z)-.15);
+    const ot=Math.min(cap(x,y,z,[1.6,2.8,6.2],[-.1,4.42,9.2],1.15,.98),cap(x,y,z,[-.1,4.42,9.2],[-2.1,3.55,9.85],.98,.78));
+    return smin(body,ot,.7)-.40};
+  const aortaD=(x,y,z)=>cap(x,y,z,[0,1.35,8.1],[.35,1.85,12],1.35,1.2);
+  const vent=(x,y,z)=>Math.max(smin(lvO(x,y,z),rvO(x,y,z),.42)-.10*(noise(x*.9,y*.9,z*.9)-.5)-.04*(noise(x*2.6,y*2.6,z*2.6)-.5),.02-aortaD(x,y,z));
+  const la=(x,y,z)=>{let d=ell(x+.45,y+1.35,z-10.2,3.05,2.05,2.05);
+    d=smin(d,cap(x,y,z,[-1.9,-.3,9.7],[-3.2,1.0,9.6],.78,.55),.55);                                   // appendage
+    d=smin(d,cap(x,y,z,[-3.2,1.0,9.6],[-3.0,2.2,10.2],.55,.28)-.16*(noise(x*3,y*3,z*3)-.4),.3);      // its crenated tip
+    return Math.max(d,7.95-z,.12-aortaD(x,y,z))};
+  const ra=(x,y,z)=>{let d=ell(x-3.75,y-.45,z-9.8,2.8,2.35,2.4);
+    d=smin(d,cap(x,y,z,[3.5,1.7,10.6],[1.9,3.2,11.5],1.15,.42)-.14*(noise(x*2.6,y*2.6,z*2.6)-.45),.7);  // broad right appendage
+    return Math.max(d,tri(x,y,z)-.15,.12-aortaD(x,y,z))};
+  const meshes=[];
+  const grad=(f,p)=>{const h=.06;return unit([f(p[0]+h,p[1],p[2])-f(p[0]-h,p[1],p[2]),f(p[0],p[1]+h,p[2])-f(p[0],p[1]-h,p[2]),f(p[0],p[1],p[2]+h)-f(p[0],p[1],p[2]-h)])};
+  function nets(f,lo,hi,h){                          // naive surface nets
+    const n=lo.map((v,i)=>Math.ceil((hi[i]-v)/h)+1), V=new Float32Array(n[0]*n[1]*n[2]), id=new Int32Array(n[0]*n[1]*n[2]).fill(-1);
+    const at=(i,j,k)=>i+n[0]*(j+n[1]*k), P=[], I=[];
+    for(let k=0;k<n[2];k++)for(let j=0;j<n[1];j++)for(let i=0;i<n[0];i++)V[at(i,j,k)]=f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);
+    for(let k=0;k<n[2]-1;k++)for(let j=0;j<n[1]-1;j++)for(let i=0;i<n[0]-1;i++){
+      let c=0,sx=0,sy=0,sz=0;
+      for(let e=0;e<12;e++){const a=e>>2,u=e&1,v=(e>>1)&1,o=[0,0,0];o[(a+1)%3]=u;o[(a+2)%3]=v;
+        const p=V[at(i+o[0],j+o[1],k+o[2])];o[a]=1;const q=V[at(i+o[0],j+o[1],k+o[2])];
+        if(p<0!==q<0){o[a]=p/(p-q);sx+=o[0];sy+=o[1];sz+=o[2];c++}}
+      if(c){id[at(i,j,k)]=P.length;P.push([lo[0]+(i+sx/c)*h,lo[1]+(j+sy/c)*h,lo[2]+(k+sz/c)*h])}}
+    for(let k=1;k<n[2]-1;k++)for(let j=1;j<n[1]-1;j++)for(let i=1;i<n[0]-1;i++){const p=V[at(i,j,k)];
+      for(let a=0;a<3;a++){const d=[0,0,0];d[a]=1;const q=V[at(i+d[0],j+d[1],k+d[2])];if(p<0===q<0)continue;
+        const u=[0,0,0],v=[0,0,0];u[(a+1)%3]=1;v[(a+2)%3]=1;
+        const c=[[1,1],[0,1],[0,0],[1,0]].map(([s,t])=>id[at(i-s*u[0]-t*v[0],j-s*u[1]-t*v[1],k-s*u[2]-t*v[2])]);
+        if(c.includes(-1))continue;const[A,B,C,D]=p<0?c:[c[3],c[2],c[1],c[0]];I.push(A,B,C,A,C,D)}}
+    return{P,I,N:P.map(p=>grad(f,p))};
+  }
+  /* coronary paths, found on the meshed surface itself so that they sit in the grooves */
+  const onSurface=(f,p,lift)=>{let q=p;for(let i=0;i<14;i++){const d=f(...q),g=grad(f,q);q=sub(q,mul(g,d*.8))}return add(q,mul(grad(f,q),lift))};
+  const groove=(front)=>{const out=[];                 // where the LV and RV surfaces meet, level by level
+    for(let z=8.0;z>=.6;z-=.55){const lc=[-.30*sm(3.5,8.5,z),-.17*sm(3.5,8.5,z)];let prev=null,found=null;
+      for(let i=0;i<=180;i++){const a=(front?-20:-60)*Math.PI/180+(front?1:-1)*i*Math.PI/150,dx=Math.cos(a),dy=Math.sin(a);
+        let r=8;while(r>0&&vent(lc[0]+dx*r,lc[1]+dy*r,z)>0)r-=.12;if(r<=0){prev=null;continue}
+        const p=[lc[0]+dx*r,lc[1]+dy*r,z],g=lvO(...p)-rvO(...p);
+        if(prev!==null&&(g<0)!==(prev<0)){found=p;break}prev=g}
+      if(found)out.push(found)}
+    return out};
+  const hull=(x,y,z)=>Math.min(vent(x,y,z),la(x,y,z),ra(x,y,z));
+  const lift=(pts,r)=>pts.map(p=>onSurface(hull,p,r*.55));
+  const front=groove(true), back=groove(false);
+  const ring=(c,axis,R,a0,a1,n)=>{const u=unit(cross(axis,[0,1,0])),v=cross(axis,u);return [...Array(n+1)].map((_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;
+    return add(c,add(mul(u,Math.cos(a)*R),mul(v,Math.sin(a)*R)))})};
+  // AV grooves: walk from the annulus centre outwards until the hull is left
+  const avg=(c,z,dirs)=>dirs.map(a=>{const d=[Math.cos(a*Math.PI/180),Math.sin(a*Math.PI/180)];let r=1;const zz=(x,y)=>typeof z==='function'?z(x,y):z;
+    while(r<8&&hull(c[0]+d[0]*r,c[1]+d[1]*r,zz(c[0]+d[0]*r,c[1]+d[1]*r))<0)r+=.1;return[c[0]+d[0]*r,c[1]+d[1]*r,zz(c[0]+d[0]*r,c[1]+d[1]*r)]});
+  const rcaPts=[[.75,2.35,9.3],[1.7,3.3,9.1],...avg([2.6,.9],(x,y)=>7.55+.4364*(y-1.5),[70,45,20,-5,-30,-55,-80])];
+  const lad=[[-.9,1.9,9.5],[-1.9,2.7,9.0],...front,[front.at(-1)[0]-.4,front.at(-1)[1]-.3,-.1]];
+  const lcx=[[-.9,1.9,9.5],[-2.1,2.2,8.6],...avg([-.3,-.5],8.15,[120,145,170,195,220,245,270])];
+  const pda=back.slice(0,-2);
+  const branch=(path,i,dz,da,n)=>{const out=[path[i]];let p=path[i];for(let k=0;k<n;k++){const a=Math.atan2(p[1],p[0])+da;const r=Math.hypot(p[0],p[1]);
+    p=onSurface(vent,[Math.cos(a)*r,Math.sin(a)*r,p[2]-dz],0);out.push(p)}return out};
+  const arteries=[[lift(rcaPts,.2),[.24,.19]],[lift(lad,.2),[.25,.07]],[lift(lcx,.19),[.22,.1]],[lift(pda,.14),[.17,.07]],
+    [lift(branch(front,2,.7,.42,5),.1),[.13,.05]],[lift(branch(front,6,.6,.45,4),.09),[.1,.04]],
+    [lift(branch(lcx,5,.95,.06,5),.1),[.14,.05]],[lift(branch(rcaPts,5,.9,-.1,5),.1),[.13,.05]]];
+  const veins=[[lift(front.map(p=>[p[0]-.45,p[1]+.1,p[2]]).reverse(),.12),[.07,.19]],[lift(lcx.slice(2).map(p=>[p[0],p[1],p[2]+.5]),.2),[.18,.3]]];
+  const coronary=[...arteries,...veins].flatMap(([p])=>p.slice(1).flatMap((b,i)=>[0,.25,.5,.75].map(t=>p[i].map((v,k)=>v+(b[k]-v)*t))));
+  const fatAt=p=>{let m=9;for(const c of coronary){const d=(c[0]-p[0])**2+(c[1]-p[1])**2+(c[2]-p[2])**2;if(d<m)m=d}
+    const n=noise(p[0]*1.7,p[1]*1.7,p[2]*1.7);return clamp(.92*(1-sm(.12,.50+.55*n,Math.sqrt(m)))+.40*sm(7.2,8.4,p[2])*sm(.5,.8,n),0,1)};
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), FAT=[.93,.73,.36];
+  const paint=(m,base,beat,fat)=>{m.C=m.P.map(p=>{const n=noise(p[0]*1.1+9,p[1]*1.1,p[2]*1.1),c=base.map(v=>v*(.86+.3*n));return fat?mix(c,FAT,fatAt(p)*fat):c});m.B=beat;meshes.push(m)};
+  paint(nets(vent,[-4.4,-4.2,-.9],[6.4,6.8,10.2],step),[.62,.19,.16],1,1);
+  paint(nets(la,[-4.8,-4,7.6],[3.4,3.4,12.8],step),[.70,.33,.33],0,.45);
+  paint(nets(ra,[.4,-2.6,6.6],[7.2,4.4,12.8],step),[.55,.27,.36],0,.45);
+  /* swept tubes. end: 'open' shows the cut wall and the lumen, 'round' closes the tip */
+  function tube(pts,rad,col,beat=0,end='round',seg=18){
+    const C=[],n=pts.length;
+    for(let i=0;i<n-1;i++){const a=pts[Math.max(i-1,0)],b=pts[i],c=pts[i+1],d=pts[Math.min(i+2,n-1)];
+      for(let j=0;j<6;j++){const t=j/6,t2=t*t,t3=t2*t;C.push(b.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3)))}}
+    C.push(pts[n-1]);
+    const r=t=>{const s=t*(rad.length-1),i=Math.min(Math.floor(s),rad.length-2);return rad.length<2?rad[0]:rad[i]+(rad[i+1]-rad[i])*(s-i)};
+    const m={P:[],N:[],I:[],C:[],B:beat}; let u=null;
+    const ringOf=(c,t,rr)=>{u=u?unit(sub(u,mul(t,dot(u,t)))):unit(cross(t,Math.abs(t[2])<.9?[0,0,1]:[0,1,0]));const v=cross(t,u);
+      return [...Array(seg)].map((_,k)=>{const a=k/seg*2*Math.PI,nn=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)));return[add(c,mul(nn,rr)),nn]})};
+    const push=(ring,nrm,color)=>{const s=m.P.length;for(const[p,nn]of ring){m.P.push(p);m.N.push(nrm||nn);m.C.push(color)}return s};
+    const join=(a,b)=>{for(let k=0;k<seg;k++){const k2=(k+1)%seg;m.I.push(a+k,a+k2,b+k2,a+k,b+k2,b+k)}};
+    let prev=null,last,tan;
+    C.forEach((c,i)=>{tan=unit(sub(C[Math.min(i+1,C.length-1)],C[Math.max(i-1,0)]));const rr=r(i/(C.length-1)),ring=ringOf(c,tan,rr);
+      const sh=.92+.16*noise(c[0]*2,c[1]*2,c[2]*2),s=push(ring,null,col.map(v=>v*sh));if(prev!==null)join(prev,s);prev=s;last={c,rr,ring}});
+    if(end==='open'){const inner=last.ring.map(([p,nn])=>[add(last.c,mul(sub(p,last.c),.72)),nn]),wall=col.map(v=>Math.min(1,v*1.35+.12));
+      join(push(last.ring,tan,wall),push(inner,tan,wall));const dark=col.map(v=>v*.22);const s=push(inner,tan,dark),o=push([[last.c,tan]],tan,dark);
+      for(let k=0;k<seg;k++)m.I.push(s+k,s+(k+1)%seg,o)}
+    else{const o=push([[add(last.c,mul(tan,last.rr*.55)),tan]],null,col);for(let k=0;k<seg;k++)m.I.push(prev+k,prev+(k+1)%seg,o)}
+    meshes.push(m);return m;
+  }
+  const M=[-.45,-.45,12.7],u=[-.3404,-.9403,0],nn=[.9403,-.3404,0], k3=(ku,kn,kz)=>[M[0]+u[0]*ku+nn[0]*kn,M[1]+u[1]*ku+nn[1]*kn,M[2]+kz];
+  const AORTA=[.82,.24,.19],PART=[.34,.43,.74],VEIN=[.27,.35,.68],PVEIN=[.83,.38,.36];
+  tube([[0,1.35,8.0],[.06,1.45,8.9],[.2,1.65,10.2],[.35,1.85,11.6],k3(-2.48,0,0),k3(-2.15,0,1.24),k3(-1.24,0,2.15),k3(0,0,2.48),k3(1.24,0,2.15),k3(2.15,0,1.24),k3(2.48,0,0),[-1.45,-4.2,10.2],[1.2,-4.75,8.5],[3.2,-6,6]],
+    [1.2,1.42,1.22,1.16,1.14,1.12,1.1,1.05,1.0,.95,.93,.95,.93,.9],AORTA,0,'open',26);
+  tube([k3(-1.35,0,1.9),k3(-1.45,.25,3.6),k3(-1.55,.6,5.2),k3(-1.9,.9,6.4)],[.62,.54,.52,.5],AORTA,0,'open');
+  tube([k3(-.1,0,2.2),k3(0,-.1,4),k3(.05,-.2,5.8),k3(.05,-.25,6.9)],[.42,.34,.33,.33],AORTA,0,'open');
+  tube([k3(1.1,0,2),k3(1.4,-.1,3.8),k3(1.75,-.35,5.4),k3(2.3,-.55,6.6)],[.5,.42,.4,.4],AORTA,0,'open');
+  tube([[-1.55,3.72,9.55],[-2.3,3.4,10.05],[-2.85,2.2,10.6],[-3,.9,11.3]],[.86,1.12,1.02,1],PART,0,'round',26);
+  tube([[-3,.9,11.2],[-2.3,.3,12.2],[-1.4,-.2,12.85],[1,-.2,12.85],[3.6,-.1,12.8],[5.4,-.4,12.5]],[.95,.88,.82,.78,.74,.68],PART,0,'open',20);
+  tube([[-3,.9,11.2],[-3.2,-.9,12.1],[-3.3,-2.6,12.6],[-4.6,-3.7,12.6]],[.92,.82,.74,.66],PART,0,'open',20);
+  tube([[4.15,.25,10.3],[3.75,-.2,12.2],[3.0,-.7,14.2],[2.35,-.95,15.7]],[1.0,.9,.88,.86],VEIN,0,'round',22);       // superior vena cava
+  tube([[2.35,-.95,15.5],[2.6,-.7,16.9],[3.2,-.3,18.4]],[.7,.58,.55],VEIN,0,'open');
+  tube([[2.35,-.95,15.4],[1.6,.6,15.9],k3(-2.55,0,3.3),k3(-2.6,1.4,3.6),k3(-2.2,2.6,4.6)],[.72,.55,.5,.48,.46],VEIN,0,'open');   // left brachiocephalic vein
+  tube([[4.4,-.8,9.0],[5.6,-2.6,7.8],[6.8,-4.2,6.6],[7.7,-5.5,5.4]],[1.15,.92,.9,.9],VEIN,0,'open',22);                // inferior vena cava
+  for(const[a,b,c]of[[[-2,-1.6,10.8],[-3.4,-2.2,11.7],[-4.9,-2.9,12.2]],[[-2.3,-2.1,9.6],[-3.6,-2.9,9.6],[-5,-3.6,9.4]],
+    [[.9,-2.2,11.1],[1.7,-3.3,12.3],[2.9,-4,13]],[[1.4,-2.3,9.6],[2.7,-3.2,9.3],[4,-3.9,8.8]]])tube([a,b,c],[.66,.5,.46],PVEIN,0,'open');
+  for(const[p,r]of arteries)tube(p,r.map(v=>v*1.15),[.86,.15,.11],1,'round',10);
+  for(const[p,r]of veins)tube(p,r,[.24,.31,.66],1,'round',10);
+  // to page coordinates
+  for(const m of meshes){m.P=toXyz(m.P);m.N=toXyz(m.N)}
+  return meshes;
+}
+/* probe: built along -z, marker toward +x, contact point at the origin */
+function probeMesh(){
+  const m={P:[],N:[],I:[],C:[]}, seg=28, prof=[[0,.0,[.20,.24,.28]],[.55,.06,[.20,.24,.28]],[.62,.3,[.92,.94,.96]],[.82,1.3,[.92,.94,.96]],[.66,2.3,[.90,.92,.95]],[.52,3.2,[.88,.9,.93]],[.3,3.55,[.36,.42,.48]],[.16,3.9,[.3,.35,.4]],[.14,5.0,[.3,.35,.4]],[0,5.05,[.3,.35,.4]]];
+  prof.forEach(([r,h,c],j)=>{const a=prof[Math.max(0,j-1)],b=prof[Math.min(prof.length-1,j+1)],dr=b[0]-a[0],dh=b[1]-a[1];
+    for(let k=0;k<seg;k++){const t=k/seg*2*Math.PI,x=Math.cos(t),y=Math.sin(t);m.P.push([x*r*1.25,y*r*.8,-h]);m.N.push(unit([x*dh*.8,y*dh*1.25,dr]));m.C.push(c)}
+    if(j)for(let k=0;k<seg;k++){const s=(j-1)*seg,n=j*seg,k2=(k+1)%seg;m.I.push(s+k,n+k,n+k2,s+k,n+k2,s+k2)}});
+  const o=m.P.length, Y=[1,.82,.22];                  // orientation marker: a raised yellow ridge
+  for(const[x,y,z]of[[.9,-.16,-.45],[1.22,-.16,-.55],[1.22,.16,-.55],[.9,.16,-.45],[.8,-.16,-2.0],[1.04,-.16,-1.9],[1.04,.16,-1.9],[.8,.16,-2.0]]){m.P.push([x,y,z]);m.N.push(unit([1,y*2,0]));m.C.push(Y)}
+  for(const f of[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[1,5,6,2]])m.I.push(...[0,1,2,0,2,3].map(i=>o+f[i]));
+  return m;
+}
+
+/* ----- drawing ----- */
+const HVS=`attribute vec3 p,n,c; uniform mat3 R,M; uniform vec3 mid,T; uniform vec2 sc; uniform float sys,beat;
+varying vec3 vn,vc,vp,vo;
+void main(){
+  vec3 q=M*p+T; vo=p;
+  float z=q.z;
+  if(beat>-.5){                                                  // the same motion as the echo model: base toward apex, walls inward
+    float sq=.30*sys*(1.-smoothstep(6.3,8.6,z))*smoothstep(-.3,1.8,z)*beat;
+    q.xy*=1.-sq;
+    q.z-=sys*1.25*smoothstep(-.3,7.,z)*(1.-.85*smoothstep(8.,12.5,z));
+  }
+  vp=q; vn=R*(M*n); vc=c;
+  vec3 v=R*(q-mid);
+  gl_Position=vec4(v.x*sc.x,v.y*sc.y,-v.z/60.,1.);
+}`;
+const HFS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vn,vc,vp,vo;
+uniform vec4 plane; uniform float alpha,flat1,fibre;
+float h(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
+float no(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+void main(){
+  if(dot(vp,plane.xyz)>plane.w) discard;                         // cutaway
+  if(flat1>.5){ gl_FragColor=vec4(vc*alpha,alpha); return; }
+  vec3 n=normalize(vn); float back=0.; if(n.z<0.){ n=-n; back=1.; }
+  vec3 c=vc;
+  if(fibre>.5){ float a=atan(vo.y,vo.x); float s=no(vec3(a*7.+vo.z*2.3,(vo.z-a*2.2)*1.1,length(vo.xy)*1.5)); c*=.86+.28*s; c*=.95+.1*no(vo*5.); }
+  vec3 L=normalize(vec3(-.45,.6,.66));
+  float d=max(0.,(dot(n,L)+.35)/1.35), sp=pow(max(0.,reflect(-L,n).z),26.), rim=pow(1.-n.z,3.);
+  vec3 col=c*(.30+.82*d)+vec3(1.,.95,.9)*sp*.30+vec3(.35,.45,.6)*rim*.28;
+  if(back>.5) col=c*(.20+.34*d);                                 // inside of an opened wall
+  gl_FragColor=vec4(col*alpha,alpha);
+}`;
+const TVS=`attribute vec3 p; attribute vec2 t; uniform mat3 R; uniform vec3 mid; uniform vec2 sc; varying vec2 uv;
+void main(){ vec3 v=R*(p-mid); uv=t; gl_Position=vec4(v.x*sc.x,v.y*sc.y,-v.z/60.,1.); }`;
+const TFS=`precision mediump float; varying vec2 uv; uniform sampler2D s; uniform float alpha;
+void main(){ vec3 c=texture2D(s,uv).rgb; float bg=1.-step(.035,distance(c,vec3(.09,.10,.12))); float a=alpha*(1.-.86*bg); gl_FragColor=vec4(c*a,a); }`;
+function initHeart(){
+  const cv=$('#torso');
+  const h=cv.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+  if(!h)return null;
+  const build=(vs,fs,attrs)=>{const p=h.createProgram();
+    for(const[type,src]of[[h.VERTEX_SHADER,vs],[h.FRAGMENT_SHADER,fs]]){const s=h.createShader(type);h.shaderSource(s,src);h.compileShader(s);
+      if(!h.getShaderParameter(s,h.COMPILE_STATUS))throw Error(h.getShaderInfoLog(s));h.attachShader(p,s)}
+    attrs.forEach((a,i)=>h.bindAttribLocation(p,i,a));h.linkProgram(p);if(!h.getProgramParameter(p,h.LINK_STATUS))throw Error(h.getProgramInfoLog(p));
+    const loc={};return{p,u:n=>n in loc?loc[n]:loc[n]=h.getUniformLocation(p,n)}};
+  const solid=build(HVS,HFS,['p','n','c']), textured=build(TVS,TFS,['p','t']);
+  const buf=(data,target=h.ARRAY_BUFFER,usage=h.STATIC_DRAW)=>{const b=h.createBuffer();h.bindBuffer(target,b);h.bufferData(target,data,usage);return b};
+  const upload=m=>({p:buf(new Float32Array(m.P.flat())),n:buf(new Float32Array(m.N.flat())),c:buf(new Float32Array(m.C.flat())),i:buf(new Uint16Array(m.I),h.ELEMENT_ARRAY_BUFFER),len:m.I.length,beat:m.B||0});
+  const meshes=heartGeometry().map(upload), probe=upload(probeMesh());
+  const dyn={p:h.createBuffer(),t:h.createBuffer()};
+  const tex=h.createTexture();h.bindTexture(h.TEXTURE_2D,tex);
+  for(const[k,v]of[[h.TEXTURE_MIN_FILTER,h.LINEAR],[h.TEXTURE_MAG_FILTER,h.LINEAR],[h.TEXTURE_WRAP_S,h.CLAMP_TO_EDGE],[h.TEXTURE_WRAP_T,h.CLAMP_TO_EDGE]])h.texParameteri(h.TEXTURE_2D,k,v);
+  return{h,solid,textured,meshes,probe,dyn,tex};
+}
+/* the cut face: the colour mode of the echo renderer, drawn off screen and read one frame later */
+const CW=384,CH=312; let cutT=null; const cutPx=new Uint8Array(CW*CH*4);
+function cutImage(G,now,q){
+  if(HEART.pending){gl.bindFramebuffer(gl.FRAMEBUFFER,cutT.f);gl.readPixels(0,0,CW,CH,gl.RGBA,gl.UNSIGNED_BYTE,cutPx);
+    const h=G.h;h.bindTexture(h.TEXTURE_2D,G.tex);h.texImage2D(h.TEXTURE_2D,0,h.RGBA,CW,CH,0,h.RGBA,h.UNSIGNED_BYTE,cutPx);HEART.pending=false;HEART.tex=1;HEART.dirty=true;return}
+  const key=[S.w,S.rot,S.tilt,S.rock,S.su,S.sv,S.phase.toFixed(1),!!fly&&q.P.join()].join();
+  if(key===HEART.texKey||now-HEART.texAt<110)return;
+  if(!cutT){gl.activeTexture(gl.TEXTURE3);const t=texture(CW,CH,null,gl.CLAMP_TO_EDGE),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);cutT={f}}
+  bind(0,noiseTex);gl.bindFramebuffer(gl.FRAMEBUFFER,cutT.f);gl.viewport(0,0,CW,CH);setModel(pAnat,q);gl.uniform2f(pAnat.u('res'),CW,CH);gl.uniform1f(pAnat.u('parts'),0);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);HEART.texKey=key;HEART.texAt=now;HEART.pending=true;
+}
+function renderHeart(G,q){
+  const h=G.h,cv=h.canvas,C=HEART.cam,w=Math.max(270,Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,2))),hh=Math.round(w*400/540);
+  if(cv.width!==w){cv.width=w;cv.height=hh}
+  h.viewport(0,0,w,hh);h.clearColor(.039,.055,.071,1);h.clearDepth(1);h.depthMask(true);h.clear(h.COLOR_BUFFER_BIT|h.DEPTH_BUFFER_BIT);
+  h.enable(h.DEPTH_TEST);h.disable(h.CULL_FACE);h.enable(h.BLEND);h.blendFunc(h.ONE,h.ONE_MINUS_SRC_ALPHA);
+  const Rm=new Float32Array([C[0][0],C[1][0],C[2][0],C[0][1],C[1][1],C[2][1],C[0][2],C[1][2],C[2][2]]), sc=[HEART.k*2/540,HEART.k*2/400];
+  const sys=contraction(S.phase), cut=HEART.mode==='cut', nrm=norm(cross(q.d,q.l));
+  const plane=cut?[...nrm,dot(nrm,q.P)+.04]:[0,0,0,1];
+  const useSolid=()=>{const P=G.solid;h.useProgram(P.p);h.uniformMatrix3fv(P.u('R'),false,Rm);h.uniform3fv(P.u('mid'),HEART.mid);h.uniform2fv(P.u('sc'),sc);h.uniform1f(P.u('sys'),sys);return P};
+  const mesh=(m,o={})=>{const P=G.solid;h.uniformMatrix3fv(P.u('M'),false,o.M||[1,0,0,0,1,0,0,0,1]);h.uniform3fv(P.u('T'),o.T||[0,0,0]);
+    h.uniform1f(P.u('beat'),o.still?-1:m.beat);h.uniform1f(P.u('alpha'),o.alpha??1);h.uniform1f(P.u('flat1'),o.flat?1:0);h.uniform1f(P.u('fibre'),o.still?0:m.beat);h.uniform4fv(P.u('plane'),o.plane||plane);
+    for(const[i,b]of[[0,m.p],[1,m.n],[2,m.c]]){h.enableVertexAttribArray(i);h.bindBuffer(h.ARRAY_BUFFER,b);h.vertexAttribPointer(i,3,h.FLOAT,false,0,0)}
+    h.bindBuffer(h.ELEMENT_ARRAY_BUFFER,m.i);h.drawElements(h.TRIANGLES,m.len,h.UNSIGNED_SHORT,0)};
+  const fan=fanOf({...q,depth:q.depth}).slice(0,-1);
+  const flatFan=(pts,color,alpha,mode)=>{const P=useSolid(),m={p:G.dyn.p,n:G.dyn.p,c:G.dyn.t,beat:0};
+    h.bindBuffer(h.ARRAY_BUFFER,G.dyn.p);h.bufferData(h.ARRAY_BUFFER,new Float32Array(pts.flat()),h.DYNAMIC_DRAW);
+    h.bindBuffer(h.ARRAY_BUFFER,G.dyn.t);h.bufferData(h.ARRAY_BUFFER,new Float32Array(pts.flatMap(()=>color)),h.DYNAMIC_DRAW);
+    h.uniformMatrix3fv(P.u('M'),false,[1,0,0,0,1,0,0,0,1]);h.uniform3fv(P.u('T'),[0,0,0]);h.uniform1f(P.u('beat'),-1);h.uniform1f(P.u('alpha'),alpha);h.uniform1f(P.u('flat1'),1);h.uniform4fv(P.u('plane'),[0,0,0,1]);
+    for(const[i,b]of[[0,m.p],[1,m.n],[2,m.c]]){h.enableVertexAttribArray(i);h.bindBuffer(h.ARRAY_BUFFER,b);h.vertexAttribPointer(i,3,h.FLOAT,false,0,0)}
+    h.drawArrays(mode,0,pts.length)};
+  const probeAt=()=>{const d=q.d,l=q.l,y=cross(d,l);mesh(G.probe,{M:[l[0],l[1],l[2],y[0],y[1],y[2],d[0],d[1],d[2]],T:q.P,still:true,plane:[0,0,0,1]})};
+  if(HEART.mode==='glass'){
+    useSolid();probeAt();
+    flatFan(fan,[.56,.89,.94],.42,h.TRIANGLE_FAN);
+    useSolid();h.depthMask(false);for(const m of G.meshes)mesh(m,{alpha:.36});h.depthMask(true);
+  }else{
+    useSolid();for(const m of G.meshes)mesh(m);probeAt();
+    if(cut&&HEART.tex){                              // anatomy on the cut face
+      const P=G.textured,k=486/q.depth,uvs=[[320/640,1-18/520],...[...Array(25)].map((_,i)=>{const a=(-HALF+i*HALF/12)*Math.PI/180,r=q.depth*.999;return[(320+Math.sin(a)*r*k)/640,1-(18+Math.cos(a)*r*k)/520]})];
+      const pts=[q.P,...[...Array(25)].map((_,i)=>{const a=(-HALF+i*HALF/12)*Math.PI/180;return add(q.P,mul(add(mul(q.d,Math.cos(a)),mul(q.l,Math.sin(a))),q.depth*.999))})];
+      h.useProgram(P.p);h.uniformMatrix3fv(P.u('R'),false,Rm);h.uniform3fv(P.u('mid'),HEART.mid);h.uniform2fv(P.u('sc'),sc);h.uniform1i(P.u('s'),0);h.uniform1f(P.u('alpha'),1);
+      h.activeTexture(h.TEXTURE0);h.bindTexture(h.TEXTURE_2D,G.tex);h.disableVertexAttribArray(2);
+      h.enableVertexAttribArray(0);h.bindBuffer(h.ARRAY_BUFFER,G.dyn.p);h.bufferData(h.ARRAY_BUFFER,new Float32Array(pts.flat()),h.DYNAMIC_DRAW);h.vertexAttribPointer(0,3,h.FLOAT,false,0,0);
+      h.enableVertexAttribArray(1);h.bindBuffer(h.ARRAY_BUFFER,G.dyn.t);h.bufferData(h.ARRAY_BUFFER,new Float32Array(uvs.flat()),h.DYNAMIC_DRAW);h.vertexAttribPointer(1,2,h.FLOAT,false,0,0);
+      h.drawArrays(h.TRIANGLE_FAN,0,pts.length);
+    }else{                                           // translucent sector, faintly visible through the heart as well
+      useSolid();h.depthMask(false);flatFan(fan,[.56,.89,.94],.36,h.TRIANGLE_FAN);h.disable(h.DEPTH_TEST);flatFan(fan,[.56,.89,.94],.13,h.TRIANGLE_FAN);
+      flatFan([...fan,q.P],[.78,.97,1],.9,h.LINE_STRIP);h.enable(h.DEPTH_TEST);h.depthMask(true);
+    }
+  }
+  if(cut){useSolid();flatFan([...fan,q.P],[.78,.97,1],.9,h.LINE_STRIP)}
+  if(ghost){const g=fanOf(pose({...ZERO,...ghost})).slice(0,-1),gq=pose({...ZERO,...ghost});
+    useSolid();h.disable(h.DEPTH_TEST);flatFan(g,[.37,.83,.6],.16,h.TRIANGLE_FAN);
+    for(const o of[0,.07,-.07])flatFan([...g,gq.P].map(p=>add(p,mul(C[0],o))),[.37,.83,.6],1,h.LINE_STRIP);h.enable(h.DEPTH_TEST)}
+}
+const NAMES=[['Aorta',[.3,2.9,12.6]],['PA',[-3.1,3.0,10.8]],['RA',[5.9,1.4,9.6]],['RV',[3.2,4.6,4.3]],['LV',[-3.3,.6,3.2]],['LA',[-3.6,1.6,9.9]],['SVC',[2.6,-.2,14.9]],['IVC',[7.2,-4.4,6.4]],['Arkus',[-.7,-.6,16.2]],['LAD',[-1.7,2.9,4.6]],['Apeks',[-.3,0,-.5]]];
+function overlayHeart(){
+  const cv=$('#torsoOv'),W=cv.clientWidth,d=Math.min(devicePixelRatio||1,2);if(!W)return;
+  if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(W*d*400/540)}
+  const c=cv.getContext('2d'),s=cv.width/540,z=clamp(540/W,1,1.55);c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,540,400);
+  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  const text=(t,x,y,size,color)=>{c.font=`600 ${size*z}px system-ui,sans-serif`;c.strokeStyle='#05080bd9';c.lineWidth=3.5*z;c.strokeText(t,x,y);c.fillStyle=color;c.fillText(t,x,y)};
+  const q=fly||pose(S);
+  if(HEART.names){const centre=proj(X([1,.5,8]))[2], placed=[];
+    const put=(t,w)=>{const[x,y]=proj(w);
+      if(x<14||x>526||y<14||y>388||placed.some(a=>Math.abs(a[0]-x)<(a[2]+t.length)*3.9*z+4&&Math.abs(a[1]-y)<15*z))return;
+      placed.push([x,y,t.length]);text(t,x,y,13,'#fff')};
+    if(HEART.mode==='cut'){
+      if(allowed()&&!MARK.quiz)for(const id of PARTS.keys()){const f=MARK.found.get(id);if(!f||PARTS.get(id)[3]>MARK.level)continue;
+        const dx=f.x-320,dy=f.y-18,r=Math.hypot(dx,dy)/486*q.depth,th=Math.atan2(dx,dy);
+        put(PARTS.get(id)[0],add(q.P,mul(add(mul(q.d,Math.cos(th)),mul(q.l,Math.sin(th))),r)))}
+    }else for(const[t,p]of NAMES){const w=X(p);if(HEART.mode==='solid'&&proj(w)[2]<centre-2.6)continue;put(t,w)}   // skip what is turned away
+  }
+  const R=HEART.cam;                                   // which way is the patient's right
+  if(R){const rx=R[0][0];if(Math.abs(rx)>.45){text(rx<0?'◀ kanan pasien':'kanan pasien ▶',rx<0?58*z:540-58*z,16*z,11,'#9caab7')}}
+  text(HEART.mode==='cut'?'Potongan = bidang echo':'Tanda kuning = marker probe',HEART.mode==='cut'?82*z:90*z,400-11*z,11,HEART.mode==='cut'?'#8fe3f0':'#ffd23f');
+  if(ghost)text('Hijau = target',540-52*z,400-11*z,11,'#5fd39a');
+}
+let G3=null,tc=null,heartLast=0,heartKey='';
+function stepHeart(now){
+  if(!G3&&!tc)return;
+  const T=camTarget(),dt=Math.min(now-heartLast,120);
+  if(!HEART.cam||calm.matches){HEART.cam=T.R;HEART.mid=[...T.mid];HEART.k=T.k}
+  else{const a=1-Math.exp(-dt/95);let moved=0;
+    const R=T.R.map((r,i)=>r.map((v,j)=>{const d=v-HEART.cam[i][j];moved=Math.max(moved,Math.abs(d));return HEART.cam[i][j]+d*a}));
+    const x=unit(R[0]),y=unit(sub(R[1],mul(x,dot(R[1],x))));
+    HEART.mid=HEART.mid.map((v,i)=>{const d=T.mid[i]-v;moved=Math.max(moved,Math.abs(d)/10);return v+d*a});
+    moved=Math.max(moved,Math.abs(T.k-HEART.k)/50);HEART.k+=(T.k-HEART.k)*a;
+    HEART.cam=moved<.003?T.R:[x,y,cross(x,y)];if(moved>=.003)HEART.dirty=true}
+  const q=fly||pose(S);
+  if(G3&&HEART.mode==='cut')cutImage(G3,now,q);
+  const key=[HEART.mode==='cut'&&[MARK.level,...MARK.found.keys()].join(),q.P.join(),q.d.join(),q.l.join(),HEART.mode,HEART.names,$('#torso').clientWidth,JSON.stringify(ghost),yaw,pitch,cyaw,cpitch].join();
+  const beat=!S.frozen&&now-heartLast>=(G3?66:50);      // the model only beats: a low rate keeps phones fast
+  if(!(HEART.dirty||key!==heartKey||beat)){return}
+  heartKey=key;HEART.dirty=false;heartLast=now;
+  if(G3){renderHeart(G3,q);overlayHeart()}else drawTorso();
+}
+function setHeart(m){HEART.mode=m;cyaw=-.22;cpitch=.12;HEART.tex=0;HEART.texKey='';HEART.dirty=true;$$('[data-h]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===m))}
+function turnHeart(dx,dy){
+  if(HEART.mode==='cut'){cyaw=clamp(cyaw+dx,-1.4,1.4);cpitch=clamp(cpitch+dy,-1.2,1.2)}else{yaw+=dx;pitch=clamp(pitch+dy,-1.2,1.2)}
+  HEART.dirty=true;
+}
+function startHeart(){
+  const flat=()=>{G3=null;HEART.ok=false;const old=$('#torso'),neu=old.cloneNode(false);old.replaceWith(neu);neu.width=1080;neu.height=800;bindHeartInput(neu);
+    tc=neu.getContext('2d');$$('[data-h],#hNames').forEach(b=>b.hidden=true);$('#torsoOv').hidden=true;$('#hLoad').hidden=true;HEART.mode='solid';HEART.cam=null;HEART.dirty=true};
+  if(Q.get('flat'))return flat();
+  try{G3=initHeart()}catch(e){console.warn('Model 3D tidak bisa dibuat, memakai gambar sederhana.',e.message);return flat()}
+  if(!G3)return flat();
+  HEART.ok=true;[yaw,pitch]=facingView(S);HEART.cam=null;HEART.dirty=true;$('#hLoad').hidden=true;
+  $('#torso').addEventListener('webglcontextlost',e=>{e.preventDefault();flat()});
+}
+function path(pts,color,width=1,fill){tc.beginPath();pts.forEach((p,i)=>tc[i?'lineTo':'moveTo'](...proj(p).slice(0,2)));
+  if(fill){tc.fillStyle=fill;tc.fill()} tc.strokeStyle=color;tc.lineWidth=width;tc.stroke()}
+// projected outline of an ellipsoid, shaded as a soft solid
+function blob(c,r,rgb,name){
+  const o=proj(c), a=[0,1,2].map(i=>{const e=[0,0,0];e[i]=r[i];const q=proj(add(c,e));return[q[0]-o[0],q[1]-o[1]]});
+  const xx=a.reduce((s,v)=>s+v[0]*v[0],0),yy=a.reduce((s,v)=>s+v[1]*v[1],0),xy=a.reduce((s,v)=>s+v[0]*v[1],0);
+  const m=(xx+yy)/2,q=Math.hypot((xx-yy)/2,xy),A=Math.sqrt(m+q),B=Math.sqrt(Math.max(m-q,1));
+  tc.save();tc.translate(o[0],o[1]);tc.rotate(.5*Math.atan2(2*xy,xx-yy));tc.scale(A,B);
+  const g=tc.createRadialGradient(-.2,-.25,.05,0,0,1);g.addColorStop(0,`rgba(${rgb},.62)`);g.addColorStop(.8,`rgba(${rgb},.34)`);g.addColorStop(1,`rgba(${rgb},.6)`);
+  tc.fillStyle=g;tc.beginPath();tc.arc(0,0,1,0,7);tc.fill();tc.restore();
+}
+const PA=toXyz([[1.6,2.6,6],[-.1,4.4,9.2],[-2.3,3.4,9.9],[-3,.9,11.2],[-1.4,-.2,12.85],[3,-.1,12.8]]), AO=toXyz([[0,1.35,8.35],[.35,1.85,12],[.3,1.7,13.8],[-.45,-.45,15.2],[-1.1,-2.5,13.8],[-1.3,-2.8,12.6],[-1.45,-4.2,10.2],[1.2,-4.75,8.5],[3.2,-6,6]]);
+// plain fallback when a second 3D context is not available
+function drawTorso(){
+  tc.setTransform(2,0,0,2,0,0);tc.clearRect(0,0,540,400);tc.lineJoin=tc.lineCap='round';
+  const s=contraction(S.phase), q=fly||pose(S), k=1-.22*s;
+  const parts=[[[-1.2,-.9,10.1],()=>blob([-1.2,-.9,10.1],[2.1,1.9,1.9],'224,150,96','LA')],[[3.4,-1.3,9.7],()=>blob([3.4,-1.3,9.7],[2,2.1,2.2],'130,134,235','RA')],
+    [[0,0,4.4],()=>blob([-.05,0,4.4],[2.9*k,2.9*k,4.3],'214,92,88','LV')],[[2.9,1.4,5],()=>blob([2.9,1.2,5],[2.4*k,2.4*k,3.4],'92,140,226','RV')],
+    [[-1,-2.5,12],()=>{path(AO,'#7c5a26',21);path(AO,'#d8a24a',15);path(AO,'#ecc37a',5)}],[[0,2.4,11],()=>{path(PA,'#33487e',18);path(PA,'#6f8fd8',13);path(PA,'#9db5ea',4)}]];
+  parts.sort((a,b)=>proj(a[0])[2]-proj(b[0])[2]).forEach(p=>p[1]());
+  tc.font='600 15px system-ui';tc.textAlign='center';for(const[t,p]of[['LA',[-1.6,-.9,10.1]],['RA',[3.4,-1.3,9.7]],['LV',[-.3,0,4.2]],['RV',[3.3,1.2,5]],['Ao',AO[2]],['PA',PA[2]]]){const[x,y]=proj(p);tc.strokeStyle='#0a0e12';tc.lineWidth=3;tc.strokeText(t,x,y+5);tc.fillStyle='#fff';tc.fillText(t,x,y+5)}tc.textAlign='left';
+  if(ghost){tc.setLineDash([7,6]);path(fanOf(pose({...ZERO,...ghost})),'#5fd39a',2);tc.setLineDash([])}
+  path(fanOf(q),'#8fe3f0',1.5,'#4fb8c944');
+  const tail=sub(q.P,mul(q.d,3.2));
+  path([q.P,tail],'#5b6a77',19);path([q.P,tail],'#eef3f6',15);path([tail,sub(q.P,mul(q.d,4.6))],'#5b6a77',5);
+  path([sub(add(q.P,mul(q.l,.75)),mul(q.d,.5)),sub(add(q.P,mul(q.l,.75)),mul(q.d,1.9))],'#ffd23f',6);   // marker
+  tc.fillStyle='#9caab7';tc.font='13px system-ui';tc.fillText('Garis kuning = marker probe',14,388);
+  if(ghost){tc.fillStyle='#5fd39a';tc.fillText('Garis hijau putus-putus = posisi target',220,388)}
+}
+
+/* ---------- motion ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'); let tween=null,dirty=true;
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2, KEYS=['rot','tilt','rock','su','sv'];
+function go(to,done){
+  const a={...S},b={...ZERO,...to}; b.rot=a.rot+(((b.rot-a.rot)%360+540)%360-180);
+  const same=a.w===b.w, big=same?Math.max(Math.abs(b.rot-a.rot)/90,Math.abs(b.tilt-a.tilt)/30,.45):1.5;
+  tween={t0:performance.now(),ms:calm.matches?0:Math.min(1600,950*Math.min(big,1.7)),a,b,same,pa:pose(a),pb:pose(b),y0:yaw,p0:pitch,m0:mid,cam:facingView(b),done};dirty=true;
+}
+function stopMotion(){if(tween){if(!tween.same){[yaw,pitch]=tween.cam;mid=MID[S.w]}tween=null;fly=null;$('#echo').style.opacity=1;$('#air').classList.remove('on')}}
+function stepMotion(now){
+  const T=tween,t=T.ms?clamp((now-T.t0)/T.ms,0,1):1,e=ease(t);dirty=true;
+  {yaw=lerp(T.y0,T.cam[0],e);pitch=lerp(T.p0,T.cam[1],e);mid=T.m0.map((v,i)=>lerp(v,MID[T.b.w][i],e))}
+  if(T.same)KEYS.forEach(k=>S[k]=lerp(T.a[k],T.b[k],e));
+  else if(t<1){                                        // lift off, travel around the chest, land: no contact means no image
+    const m=clamp((t-.12)/.76,0,1),g=ease(m),lift=Math.sin(Math.PI*t)*3.5,mix3=(u,v)=>u.map((x,i)=>lerp(x,v[i],g));
+    let d=mix3(T.pa.d,T.pb.d); if(Math.hypot(...d)<.2)d=add(d,[0,-.4,0]); d=norm(d); let l=mix3(T.pa.l,T.pb.l); l=sub(l,mul(d,dot(l,d))); l=Math.hypot(...l)<.05?norm(cross(d,[0,0,1])):norm(l);
+    const P=sub(add(mix3(T.pa.P,T.pb.P),[0,Math.sin(Math.PI*g)*2.5,0]),mul(d,lift));
+    fly={P,d,l,depth:lerp(T.pa.depth,T.pb.depth,g)};
+    if(t>=.5&&S.w!==T.b.w)Object.assign(S,T.b);
+    const seen=clamp(Math.abs(t-.5)*5-1.2,0,1);$('#echo').style.opacity=seen;$('#air').classList.toggle('on',seen<.3);
+  }
+  if(t>=1){const f=T.done;Object.assign(S,T.b);S.rot=Math.round(((S.rot+180)%360+360)%360-180);if(S.rot===-180)S.rot=180;stopMotion();sync();f&&f()} else sync(true);
+}
+
+/* ---------- controls ---------- */
+const grid={}; for(const v in VIEWS)(grid[VIEWS[v].w]=grid[VIEWS[v].w]||[]).push(v);
+for(const w in grid){const f=document.createElement('fieldset');f.innerHTML=`<legend>${WNAME[w]}</legend><div></div>`;
+  for(const v of grid[w]){const b=document.createElement('button');b.className='card';b.dataset.v=v;b.setAttribute('aria-pressed','false');b.innerHTML=`<canvas width="196" height="160" aria-hidden="true"></canvas>${INFO[v][0]}`;b.onclick=()=>{pick(v);showEcho()};f.lastChild.append(b)}
+  $('#views').append(f)}
+for(const[w,x,y]of[['sup',50,11],['par',66,42],['api',79,66],['sub',50,87]]){const b=document.createElement('button');b.dataset.w=w;b.textContent=WNAME[w];b.style.cssText=`left:${x}%;top:${y}%`;
+  b.onclick=()=>{if(S.w!==w||fly){ghost=null;go({w,...(S.practice?{rot:35*(Math.random()<.5?-1:1),tilt:14}:{})})}};$('#chest').append(b)}
+for(const[k,name,tip,unit,min,max,step]of CTRL){
+  const l=document.createElement('label');l.className='ctl';l.innerHTML=`<span>${name} <small>${tip}</small></span><output></output><input type="range" id="${k}" min="${min}" max="${max}" step="${step}">`;
+  $(k==='rot'||k==='tilt'?'#sliders':'#more').append(l);
+  l.querySelector('input').oninput=e=>{stopMotion();S[k]=+e.target.value;moved()}}
+const showEcho=()=>{if(!big&&matchMedia('(max-width:860px), (max-height:520px)').matches)$('main').scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})};
+const viewNow=()=>Object.keys(VIEWS).find(v=>closeness(v).ok);
+function errors(v){const t={...ZERO,...VIEWS[v]};return{w:S.w===t.w,rot:((t.rot-S.rot+540)%360)-180,tilt:t.tilt-S.tilt,rock:t.rock-S.rock,su:t.su-S.su,sv:t.sv-S.sv}}
+function closeness(v){const e=errors(v);if(!e.w)return{ok:false,pct:0};
+  const a=[Math.abs(e.rot)/15,Math.abs(e.tilt)/10,Math.abs(e.rock)/15,Math.hypot(e.su,e.sv)/1.5],m=Math.max(...a),over=a.reduce((s,x)=>s+Math.max(0,x-1),0);
+  return{ok:m<=1,pct:m<=1?100:Math.round(92*Math.exp(-over*.32))}}
+function moved(){dirty=true;$$('.want').forEach(x=>x.classList.remove('want'));sync();check()}
+function nudge(dr,dt){stopMotion();S.rot=Math.round(((S.rot+dr+180)%360+360)%360-180);S.tilt=Math.round(clamp(S.tilt+dt,-45,45));moved()}
+
+/* ---------- practice: pick a target, move, match ---------- */
+let state='pick'; const done=new Set();
+function say(t){if($('#result').textContent!==t)$('#result').textContent=$('#mini p').textContent=t}
+function setStep(n){$$('.steps li').forEach((l,i)=>{l.className=i<n?'past':i===n?'now':''});$('#practice').classList.toggle('win',n>2);$('#next').hidden=n<3;$('#hint').hidden=$('#solve').hidden=n!==1}
+function pick(v){
+  if(!S.practice){S.target='';go(VIEWS[v]);return}
+  S.target=v;state='move';ghost=null;MARK.peek=false;MARK.sel=0;setStep(1);say(`Cari ${INFO[v][0]}. Mulai dari letak probe di dada.`);
+  const sg=()=>Math.random()<.5?-1:1;
+  if(S.w===VIEWS[v].w)go({w:S.w,rot:clamp(VIEWS[v].rot+sg()*(45+Math.random()*30),-175,175),tilt:clamp(VIEWS[v].tilt+sg()*18,-40,40)});
+  sync();
+}
+function check(){
+  if(!S.practice||state!=='move'||tween)return;
+  if(closeness(S.target).ok)win(true);
+}
+function win(byUser){
+  state='won';setStep(3);ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));
+  if(byUser){done.add(S.target);$('#badge').classList.add('on');setTimeout(()=>$('#badge').classList.remove('on'),1500);const c=$('#screen');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
+  const left=Object.keys(VIEWS).length-done.size;
+  say(byUser?`Cocok. Ini ${INFO[S.target][0]}. ${left?`Sisa ${left} view.`:'Semua view sudah ditemukan.'}`:`Ini posisi ${INFO[S.target][0]}. Perhatikan probe dan gambarnya, lalu coba lagi tanpa bantuan.`);sync();
+}
+$('#hint').onclick=()=>{
+  if(tween)return;
+  const e=errors(S.target);ghost=VIEWS[S.target];dirty=true;$$('.want').forEach(x=>x.classList.remove('want'));
+  if(!e.w){say(`Pindahkan probe ke ${WNAME[VIEWS[S.target].w].toLowerCase()}.`);$(`[data-w=${VIEWS[S.target].w}]`).classList.add('want');reveal($('#chest'));return}
+  const c=[['rot',Math.abs(e.rot)/15],['tilt',Math.abs(e.tilt)/10],['rock',Math.abs(e.rock)/15],[Math.abs(e.su)>Math.abs(e.sv)?'su':'sv',Math.hypot(e.su,e.sv)/1.5]].sort((a,b)=>b[1]-a[1])[0][0];
+  const d=CTRL.find(x=>x[0]===c),amt=Math.abs(e[c]);
+  say(`Geser ${d[1]} ke ${e[c]>0?'kanan':'kiri'}, sekitar ${d[3]==='°'?Math.round(amt)+'°':amt.toFixed(1)+' cm'}. Ikuti garis hijau di model.`);
+  if(!['rot','tilt'].includes(c))$('#more').open=true; $('#'+c).parentElement.classList.add('want');reveal($('#'+c).parentElement);
+};
+$('#solve').onclick=()=>{const v=S.target;state='show';ghost=VIEWS[v];say('Perhatikan gerakan probe.');go(VIEWS[v],()=>{if(S.target===v&&state==='show')win(false)})};
+$('#next').onclick=()=>{const a=Object.keys(VIEWS),i=a.indexOf(S.target),n=[...a.slice(i+1),...a.slice(0,i+1)];pick(n.find(v=>!done.has(v)&&v!==S.target)||n[0])};
+function setPractice(on){MARK.peek=false;MARK.sel=0;endQuiz();S.practice=on;S.target='';state='pick';ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));$('#practice').hidden=!on;$('#tExplore').setAttribute('aria-pressed',!on);$('#tPractice').setAttribute('aria-pressed',on);setStep(0);say('Pilih salah satu view di atas sebagai target.');sync();dirty=true}
+$('#mini button').onclick=()=>$(state==='won'?'#next':'#hint').click();
+const reveal=el=>{if(innerWidth<=860&&!big)el.scrollIntoView({block:'end',behavior:calm.matches?'auto':'smooth'})};
+$('#tExplore').onclick=()=>setPractice(false);$('#tPractice').onclick=()=>{if(!S.practice)setPractice(true)};
+
+/* ---------- toolbar and comparison ---------- */
+const fade=el=>{if(!calm.matches)el.animate([{opacity:.15},{opacity:1}],{duration:350,easing:'ease-out'})};
+$('#mAnat').onclick=()=>{S.mode=S.mode?0:1;fade($('#echo'));dirty=true;sync()};
+$('#freeze').onclick=()=>{S.frozen=!S.frozen;sync()};
+// stills from normal-heart videos by CardioNetworks ECHOpedia on Wikimedia Commons, CC BY-SA 3.0: [file here, file on Commons]
+const REAL={PLAX:['plax','PLAXnormal'],'PSAX (papilaris)':['psax-pap','SAXPAP_normal'],A4C:['a4c','A4C_normal'],'Subcostal 4C':['subcostal','Subcostal_normal'],Suprasternal:['suprasternal','SuprasternalNormal']};
+const ext=(href,text)=>`<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+let cmp=false;$('#real').onclick=()=>{cmp=!cmp;sync();if(cmp)fade($('#sReal'))};
+
+/* ---------- labels on the image ----------
+   The colour-mode shader can also write one structure id per pixel: same tissue model, pose and heart phase as the
+   picture. A name therefore appears only where the plane really cuts that structure inside the sector, and it moves
+   with the probe and the heartbeat. Ids are read back at about 8 Hz. */
+// id: [label, full name, what it is and what to look at, level (1 main, 2 extra)]. Listed most important first.
+const PARTS=new Map([
+  [1,['LV','Left ventricle','Bilik kiri, pemompa utama ke seluruh tubuh. Nilai ukuran rongga, tebal dinding, dan gerak tiap segmen.',1]],
+  [3,['RV','Right ventricle','Bilik kanan, memompa darah ke paru. Bandingkan ukurannya dengan LV dan lihat gerak dinding bebasnya.',1]],
+  [4,['RVOT','Right ventricular outflow tract','Jalan keluar RV menuju katup pulmonal, bagian jantung paling depan. Lihat apakah melebar.',1]],
+  [5,['LA','Left atrium','Serambi kiri, menerima darah dari vena pulmonalis. Nilai ukurannya dan cari massa atau trombus.',1]],
+  [6,['RA','Right atrium','Serambi kanan, menerima darah vena dari tubuh. Nilai ukurannya dan bandingkan dengan LA.',1]],
+  [40,['Liver','Liver','Hati, jendela akustik untuk subcostal. Berada paling dekat dengan probe, di atas jantung pada layar.',1]],
+  [41,['AV','Aortic valve','Katup antara LVOT dan aorta. Nilai tebal, kalsifikasi, gerak membuka, dan regurgitasi (dengan Doppler).',1]],
+  [24,['RCC','Right coronary cusp','Daun katup aorta paling depan, asal arteri koroner kanan. Nilai tebal, kalsifikasi, dan gerak membuka.',1]],
+  [25,['LCC','Left coronary cusp','Daun katup aorta sisi kiri, asal arteri koroner kiri. Nilai tebal, kalsifikasi, dan gerak membuka.',1]],
+  [26,['NCC','Non-coronary cusp','Daun katup aorta tanpa arteri koroner, bersebelahan dengan septum interatrial. Nilai tebal dan gerak membuka.',1]],
+  [21,['AML','Anterior mitral leaflet','Daun katup mitral depan, bersambung dengan dinding aorta. Nilai tebal, gerak, prolaps, atau SAM.',1]],
+  [22,['PML','Posterior mitral leaflet','Daun katup mitral belakang, lebih pendek. Nilai gerak, prolaps, dan kalsifikasi di anulus.',1]],
+  [23,['TV','Tricuspid valve','Katup antara RA dan RV. Nilai gerak daunnya dan regurgitasi (dengan Doppler).',1]],
+  [28,['IVS','Interventricular septum','Dinding pemisah LV dan RV. Nilai tebal, gerak, dan bentuknya; septum yang mendatar bisa menandakan beban RV.',1]],
+  [35,['IAS','Interatrial septum','Dinding antara LA dan RA. Cari defek atau aneurisma; sudut subcostal paling baik untuk ini.',1]],
+  [9,['Arch','Aortic arch','Lengkung aorta. Cari flap diseksi dan ikuti kesinambungannya ke aorta desendens (koarktasio).',1]],
+  [31,['Post wall','Inferolateral (posterior) wall','Dinding belakang-samping LV. Nilai tebal dan penebalannya saat sistol.',1]],
+  [7,['Ao','Aortic root','Pangkal aorta dengan sinus Valsalva. Nilai diameternya dan cari flap diseksi.',1]],
+  [13,['DAo','Descending aorta','Aorta yang turun di belakang jantung. Di PLAX jadi patokan: efusi perikardium berada di depannya, efusi pleura di belakangnya.',1]],
+  [39,['Pericardium','Pericardium','Selaput pembungkus jantung, garis terang di luar dinding. Cari ruang gelap di sini (efusi).',1]],
+  [36,['AL pap','Anterolateral papillary muscle','Otot papilaris anterolateral, pegangan korda katup mitral. Patokan potongan PSAX setinggi papilaris.',1]],
+  [37,['PM pap','Posteromedial papillary muscle','Otot papilaris posteromedial. Lebih rentan iskemia karena pasokan darahnya umumnya tunggal.',1]],
+  [8,['Asc Ao','Ascending aorta','Aorta yang naik dari pangkal menuju arkus. Nilai pelebaran dan cari flap diseksi.',1]],
+  [15,['RPA','Right pulmonary artery','Cabang arteri pulmonalis ke paru kanan; dari suprasternal tampak di bawah arkus. Cari pelebaran atau trombus.',1]],
+  [27,['PV','Pulmonic valve','Katup antara RVOT dan arteri pulmonalis. Nilai gerak daunnya dan alirannya dengan Doppler.',1]],
+  [14,['PA','Main pulmonary artery','Arteri pulmonalis utama sesudah katup pulmonal. Nilai pelebaran dan cari trombus.',1]],
+  [10,['BCA','Brachiocephalic artery','Cabang pertama arkus, ke lengan kanan dan kepala sisi kanan. Perhatikan bila flap diseksi meluas ke sini.',1]],
+  [11,['LCCA','Left common carotid artery','Cabang kedua arkus, ke kepala sisi kiri. Perhatikan bila flap diseksi meluas ke sini.',1]],
+  [12,['LSCA','Left subclavian artery','Cabang ketiga arkus, ke lengan kiri. Koarktasio aorta biasanya dicari di sekitar pangkalnya.',1]],
+  [30,['Lat wall','Anterolateral wall','Dinding samping LV. Nilai penebalannya saat sistol.',1]],
+  [29,['Ant wall','Anterior wall','Dinding depan LV, umumnya wilayah LAD. Nilai penebalannya saat sistol.',1]],
+  [32,['Inf wall','Inferior wall','Dinding bawah LV, umumnya wilayah RCA. Nilai penebalannya saat sistol.',1]],
+  [2,['LVOT','Left ventricular outflow tract','Jalan keluar LV tepat di bawah katup aorta. Lihat apakah menyempit, misalnya oleh septum yang menonjol.',2]],
+  [17,['IVC','Inferior vena cava','Vena besar yang masuk RA dari bawah. Diameter dan kolapsnya saat napas dipakai memperkirakan tekanan RA.',2]],
+  [33,['Apex','LV apex','Ujung LV. Cari akinesia atau trombus, dan waspadai apeks yang terpotong (foreshortening).',2]],
+  [34,['RV wall','RV free wall','Dinding bebas RV. Nilai tebal dan geraknya, serta kolaps bila ada efusi.',2]],
+  [38,['Mod band','Moderator band','Pita otot di dalam RV dekat apeks. Struktur normal, jangan dikira trombus; membantu mengenali RV.',2]],
+  [19,['LAA','Left atrial appendage','Kantong kecil dari LA, tempat tersering trombus pada fibrilasi atrium. TTE terbatas; TEE lebih baik.',2]],
+  [20,['Pulm veins','Pulmonary veins','Vena dari paru yang bermuara di LA. Alirannya membantu menilai fungsi diastolik dan regurgitasi mitral.',2]],
+  [42,['LBCV','Left brachiocephalic vein','Vena brakiosefalika kiri, melintas di depan cabang arkus menuju vena kava superior. Tampak di atas arkus; jangan dikira diseksi.',2]],
+  [18,['CS','Coronary sinus','Vena jantung di alur belakang antara LA dan LV, bermuara ke RA. Bila tampak besar, cari penyebabnya.',2]],
+  [16,['LPA','Left pulmonary artery','Cabang arteri pulmonalis ke paru kiri. Sering sulit terlihat utuh.',2]],
+]);
+const FIRST={sup:[9,10,11,12,15,13],sub:[40]};
+const RANK=[...PARTS.keys()], VALVE=new Set([21,22,23,24,25,26,27,41]);
+const IW=192, IH=156, rgba=new Uint8Array(IW*IH*4), ids=new Uint8Array(IW*IH), dist=new Uint16Array(IW*IH);
+const idT=(()=>{const t=texture(IW,IH,null,gl.CLAMP_TO_EDGE),f=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f}})();
+// the far end and the outer edge of the sector are too dim to read: nothing is named for a part found only there
+const INNER=Uint8Array.from({length:IW*IH},(_,i)=>{const x=(i%IW+.5)*640/IW-320,y=((i/IW|0)+.5)*520/IH-18;return Math.hypot(x,y)<.9*486&&Math.abs(x)<y*Math.tan(38*Math.PI/180)?1:0});
+const AO_AXIS=toXyz([[.1311,.2754,.9572]])[0];             // long axis of the aortic root
+// found: id -> anchor (in the 640x520 image) of every structure the plane currently cuts
+const MARK={level:1,peek:false,sel:0,hov:0,quiz:null,last:0,found:new Map(),pending:null,pose:'',key:'',at:0,width:0,stale:true,moving:false,cusps:false};
+const allowed=()=>MARK.level>0&&!tween&&!fly&&(!S.practice||state==='won'||MARK.peek);
+const active=()=>MARK.quiz?MARK.quiz.id:MARK.hov||MARK.sel;
+
+function drawIds(){
+  bind(0,noiseTex);gl.bindFramebuffer(gl.FRAMEBUFFER,idT.f);gl.viewport(0,0,IW,IH);
+  setModel(pAnat,pose(S));gl.uniform2f(pAnat.u('res'),IW,IH);gl.uniform1f(pAnat.u('parts'),1);gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function readIds(samePose){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,idT.f);gl.readPixels(0,0,IW,IH,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+  const area=new Uint32Array(42),sx=new Float64Array(42),sy=new Float64Array(42),deep=new Uint16Array(42);
+  for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)ids[y*IW+x]=rgba[((IH-1-y)*IW+x)*4];
+  for(let i=0;i<ids.length;i++)if(INNER[i])area[ids[i]]++;
+  // cusps are named one by one only on a short-axis cut of the aorta; otherwise it is just the valve
+  const q=pose(S);
+  MARK.cusps=Math.abs(dot(norm(cross(q.d,q.l)),AO_AXIS))>.7;
+  if(!MARK.cusps)for(let i=0;i<ids.length;i++)if(ids[i]>=24&&ids[i]<=26)ids[i]=41;
+  // parasternal long axis: the chamber in front is all called outflow tract
+  if(S.w==='par'&&!MARK.cusps&&area[24]+area[25]+area[26]>40&&area[6]<45&&area[4]>45)for(let i=0;i<ids.length;i++)if(ids[i]===3)ids[i]=4;
+  if(S.w==='sub')for(let i=0;i<ids.length;i++)if(ids[i]===31)ids[i]=30;   // one name for the free wall, or it flips with the beat
+  // distance of every pixel to the edge of its structure (1/3 px units), so the anchor lands well inside
+  for(let y=0,i=0;y<IH;y++)for(let x=0;x<IW;x++,i++){const v=ids[i];
+    dist[i]=!x||!y||x===IW-1||y===IH-1||ids[i-1]!==v||ids[i+1]!==v||ids[i-IW]!==v||ids[i+IW]!==v?0:999}
+  for(let i=IW;i<ids.length;i++)if(dist[i])dist[i]=Math.min(dist[i],dist[i-1]+3,dist[i-IW]+3,dist[i-IW-1]+4,dist[i-IW+1]+4);
+  for(let i=ids.length-IW-1;i>=0;i--)if(dist[i])dist[i]=Math.min(dist[i],dist[i+1]+3,dist[i+IW]+3,dist[i+IW+1]+4,dist[i+IW-1]+4);
+  area.fill(0);
+  for(let i=0;i<ids.length;i++){const v=ids[i];if(!v||!INNER[i])continue;area[v]++;sx[v]+=i%IW;sy[v]+=i/IW|0;if(dist[i]>deep[v])deep[v]=dist[i]}
+  const want=[],best=new Float32Array(42).fill(-1e9),at=new Int32Array(42);
+  for(const v of PARTS.keys()){const k=MARK.found.has(v)?.5:1;                // a name already shown stays a bit longer
+    if(S.w==='sup'&&VALVE.has(v)||S.w==='par'&&(v===33||v===9))continue;      // valves: too faint from the neck. Parasternal: no true apex, only slivers of arch
+    if(VALVE.has(v)?area[v]>=8*k:area[v]>=(v===35?25:45)*k&&deep[v]>=(v===39||v===35?3:6)*k)want[v]=MARK.found.get(v)||{cx:sx[v]/area[v],cy:sy[v]/area[v]}}
+  // pericardium is read behind the LV, but from below the ribs between the liver and the RV
+  const near=S.w==='sub', ref=near?3:1, under=area[ref]?sx[ref]/area[ref]:IW/2;
+  for(let i=0;i<ids.length;i++){const v=ids[i],w=want[v];if(!w||!INNER[i])continue;
+    const x=i%IW,y=i/IW|0,old=w.px!==undefined, far=Math.hypot(x-(old?w.px:w.cx),y-(old?w.py:w.cy));
+    const s=v===39?(near?-.5:.5)*y-.3*Math.abs(x-under)+Math.min(dist[i],6)/3-(old?.1*far:0)
+      :dist[i]/3-(old?.12:.08)*far;
+    if(s>best[v]){best[v]=s;at[v]=i}}
+  const next=new Map();
+  for(const v of PARTS.keys()){
+    if(want[v]){const px=at[v]%IW,py=at[v]/IW|0;next.set(v,{px,py,x:(px+.5)*640/IW,y:(py+.5)*520/IH,area:area[v],miss:0})}
+    else{const o=MARK.found.get(v);if(samePose&&o&&o.miss<4){o.miss++;next.set(v,o)}}   // no flicker through the beat
+  }
+  MARK.found=next;MARK.stale=true;
+  if(!samePose){
+    if(MARK.sel&&!next.has(MARK.sel))MARK.sel=0;
+    if(MARK.quiz&&!next.has(MARK.quiz.id))endQuiz();
+  }
+}
+
+/* elements: one label, one leader line and one chip per structure, made once */
+const marks=new Map(), NS='http://www.w3.org/2000/svg';
+for(const[id,[short,full]]of PARTS){
+  const b=document.createElement('button'),chip=document.createElement('button'),g=document.createElementNS(NS,'g');
+  b.className='mk';b.textContent=short;b.dataset.p=id;b.setAttribute('aria-label',`${short}, ${full}`);b.setAttribute('aria-pressed','false');
+  chip.textContent=short;chip.title=full;chip.dataset.p=id;chip.hidden=true;chip.setAttribute('aria-pressed','false');
+  g.innerHTML='<line/><line/><circle r="2.5"/>';
+  for(const el of[b,chip]){
+    const over=on=>{MARK.hov=on?id:0;MARK.stale=true};
+    el.addEventListener('pointerenter',e=>e.pointerType==='mouse'&&over(true));el.addEventListener('pointerleave',e=>e.pointerType==='mouse'&&over(false));
+    el.addEventListener('focus',()=>el.matches(':focus-visible')&&over(true));el.addEventListener('blur',()=>over(false));
+    el.onclick=()=>{if(MARK.quiz)return;if(MARK.sel===id){MARK.sel=0;MARK.hov=0}else MARK.sel=id;MARK.stale=true};
+  }
+  $('#marks').append(b);$('#marks svg').append(g);$('#chips').append(chip);
+  marks.set(id,{b,chip,g,on:false,side:0,cur:null,to:null});
+}
+
+/* placement: names go in the two black margins beside the sector, in the order of their anchors, never overlapping */
+function place(){
+  const sc=$('#screen'),W=sc.clientWidth,H=W*520/640,s=W/640,z=clamp(560/(W||560),1,1.75);
+  MARK.width=W;
+  let list=[];
+  if(allowed()){
+    if(MARK.quiz)list=MARK.found.has(MARK.quiz.id)?[MARK.quiz.id]:[];
+    else{
+      const max=big&&big.contains(sc)?99:W<420?(MARK.level===1?7:9):MARK.level===1?13:18;
+      const lead=FIRST[S.w]||[], order=[...lead,...RANK.filter(id=>!lead.includes(id))];   // what this window is for comes first
+      list=order.filter(id=>MARK.found.has(id)&&PARTS.get(id)[3]<=MARK.level).slice(0,max);
+      const a=active();if(a&&MARK.found.has(a)&&!list.includes(a))list.push(a);
+    }
+  }
+  const items=list.map(id=>{const m=marks.get(id),f=MARK.found.get(id),ax=f.x*s,ay=f.y*s;
+    const text=MARK.quiz&&!MARK.quiz.done?'?':PARTS.get(id)[0];if(m.b.textContent!==text)m.b.textContent=text;
+    m.b.setAttribute('aria-label',text==='?'?'Struktur yang ditanyakan':`${text}, ${PARTS.get(id)[1]}`);
+    if(!m.on||Math.abs(ax-W/2)>W*.06)m.side=ax<W/2?-1:1;
+    return{id,m,ax,ay,w:m.b.offsetWidth,h:m.b.offsetHeight}});
+  const h=items.length?items[0].h:18, gap=h+3, low=[(6+27*z)*s+h/2,h/2+2], high=[452*s-h/2,(506-28*z)*s-h/2];
+  const sides=[-1,1].map(d=>items.filter(i=>i.m.side===d).sort((a,b)=>a.ay-b.ay));
+  sides.forEach((col,k)=>{                                                       // too many on one side: pass the central ones over
+    const room=Math.max(1,Math.floor((high[k]-low[k])/gap)+1);
+    while(col.length>room){const i=col.reduce((p,c)=>Math.abs(c.ax-W/2)<Math.abs(p.ax-W/2)?c:p);col.splice(col.indexOf(i),1);i.m.side*=-1;sides[1-k].push(i);sides[1-k].sort((a,b)=>a.ay-b.ay)}
+  });
+  const hw=y=>{const d=y-18*s;return d<=0?0:Math.min(d*.839,Math.sqrt(Math.max(0,(486*s)**2-d*d)))};
+  sides.forEach((col,k)=>{
+    const d=k?1:-1; let y=low[k]-gap;
+    for(const i of col){i.y=y=Math.max(clamp(i.ay,low[k],high[k]),y+gap)}
+    y=high[k]+gap;for(let j=col.length-1;j>=0;j--){col[j].y=y=Math.min(col[j].y,y-gap)}
+    for(const i of col){
+      const edge=Math.max(hw(i.y-h/2),hw(i.y),hw(i.y+h/2));
+      let x=d<0?Math.max(2,W/2-edge-30*s-i.w):Math.min(W-i.w-2,W/2+edge+6);
+      if(d>0&&i.y<120*s)x=Math.min(x,606*s-i.w);                                  // keep off the grey scale bar
+      i.m.to=[x,i.y-h/2,i.ax,i.ay,d<0?i.w:0,h/2];
+    }
+  });
+  const shownNow=new Set(list), a=active();
+  for(const[id,m]of marks){
+    const on=shownNow.has(id);
+    if(on&&!m.on){m.cur=[...m.to];MARK.moving=true;draw(m)}
+    m.on=on;m.b.classList.toggle('on',on);m.g.classList.toggle('on',on);
+    m.b.classList.toggle('act',on&&id===a);m.g.classList.toggle('act',on&&id===a);m.b.setAttribute('aria-pressed',on&&id===MARK.sel);
+  }
+  MARK.moving=true;
+  // chips: every structure in the plane at this level, also the ones without room on the image
+  const can=allowed();
+  $('#chips').hidden=!can||!MARK.found.size;
+  for(const[id,m]of marks){
+    const here=can&&!MARK.quiz&&MARK.found.has(id)&&(PARTS.get(id)[3]<=MARK.level);
+    m.chip.hidden=!here&&document.activeElement!==m.chip;m.chip.classList.toggle('act',id===a);m.chip.setAttribute('aria-pressed',id===MARK.sel);
+  }
+  $('#quizBtn').hidden=!!MARK.quiz;
+  tell(can?a:0);tint(can?a:0);
+}
+function tell(a){
+  const p=$('#part'),show=!!a&&!MARK.quiz;
+  if(show){const[short,full,text]=PARTS.get(a);
+    if(p.firstElementChild.textContent!==short){p.children[0].textContent=short;p.children[1].textContent=full===short?'':full;p.children[2].textContent=text}}
+  p.hidden=!show;$('#quiz').hidden=!MARK.quiz||!allowed();
+  p.closest('.panel').classList.toggle('telling',show||!$('#quiz').hidden);
+}
+const tc2=$('#tint').getContext('2d'), tintImg=tc2.createImageData(IW,IH);
+function tint(a){
+  $('#tint').classList.toggle('on',!!a&&MARK.found.has(a));
+  if(!a||!MARK.found.has(a))return;                     // keep the last shape while it fades out
+  const d=tintImg.data;d.fill(0);
+  for(let i=0;i<ids.length;i++)if(ids[i]===a){d[i*4]=255;d[i*4+1]=207;d[i*4+2]=112;d[i*4+3]=dist[i]<4?215:70}
+  tc2.putImageData(tintImg,0,0);
+}
+function draw(m){
+  const[x,y,ax,ay,dx,dy]=m.cur, L=m.g.children;
+  m.b.style.left=x+'px';m.b.style.top=y+'px';
+  for(const i of[0,1]){L[i].setAttribute('x1',x+dx);L[i].setAttribute('y1',y+dy);L[i].setAttribute('x2',ax);L[i].setAttribute('y2',ay)}
+  L[2].setAttribute('cx',ax);L[2].setAttribute('cy',ay);
+}
+let markT=0;
+function stepMarks(now){
+  const dt=Math.min(now-markT,100);markT=now;
+  if(!allowed()){
+    MARK.pending=null;
+    if(MARK.key){MARK.key=MARK.pose='';MARK.found=new Map();MARK.stale=true}
+  }else if(MARK.pending){readIds(MARK.pending.same);MARK.pending=null}       // read one frame later: the GPU is done by then
+  else{
+    const at=[S.w,S.rot,S.tilt,S.rock,S.su,S.sv].join(), key=at+'|'+S.phase.toFixed(2);
+    if(key!==MARK.key&&now-MARK.at>=120){MARK.pending={same:at===MARK.pose};MARK.pose=at;MARK.key=key;MARK.at=now;drawIds()}
+  }
+  if(MARK.stale||MARK.width!==$('#screen').clientWidth){MARK.stale=false;place()}
+  if(MARK.moving){
+    const k=calm.matches?1:1-Math.exp(-dt/90);let still=true;
+    for(const m of marks.values())if(m.on){
+      m.cur=m.cur.map((v,i)=>{const d=m.to[i]-v;if(Math.abs(d)<.4)return m.to[i];still=false;return v+d*k});draw(m)}
+    MARK.moving=!still;
+  }
+}
+
+/* quiz: one unnamed marker, pick its name */
+const quizBox=$('#quiz'), shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function quizButton(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;quizBox.lastElementChild.append(b);return b}
+function startQuiz(){
+  const main=id=>PARTS.get(id)[3]===1, here=[...MARK.found.keys()].filter(main);
+  const pool=here.filter(id=>id!==MARK.last);
+  if(!pool.length)return;
+  const id=shuffle(pool)[0];MARK.quiz={id,done:false};MARK.last=id;MARK.sel=MARK.hov=0;
+  const others=shuffle(here.filter(v=>v!==id)).concat(shuffle(RANK.filter(v=>main(v)&&v!==id&&!here.includes(v)))).slice(0,3);
+  quizBox.firstElementChild.textContent='Struktur apa yang ditandai?';quizBox.lastElementChild.textContent='';
+  let cancel=null;
+  const opts=shuffle([id,...others]).map(v=>[v,quizButton(PARTS.get(v)[0],()=>{
+    if(MARK.quiz.done)return;MARK.quiz.done=true;MARK.stale=true;cancel.remove();
+    for(const[w,o]of opts){o.disabled=true;if(w===id)o.className='right';else if(w===v)o.className='wrong'}
+    const[short,full,text]=PARTS.get(id);
+    quizBox.firstElementChild.textContent=`${v===id?'Benar':'Belum tepat'}. Ini ${short} (${full}). ${text}`;
+    quizButton('Soal lain',startQuiz).focus({preventScroll:true});quizButton('Selesai',endQuiz);
+  })]);
+  cancel=quizButton('Batal',endQuiz);
+  MARK.stale=true;place();opts[0][1].focus({preventScroll:true});
+}
+function endQuiz(){if(!MARK.quiz)return;MARK.quiz=null;MARK.stale=true}
+$('#quizBtn').onclick=startQuiz;
+
+const LEVEL=['mati','utama','semua'];
+function syncMarks(){
+  const hidden=S.practice&&state!=='won', b=$('#mLabel');
+  b.textContent=hidden?(MARK.peek?'Tutup label':'Intip label'):`Label: ${LEVEL[MARK.level]}`;
+  b.setAttribute('aria-pressed',hidden?MARK.peek:MARK.level>0);
+  MARK.stale=true;
+}
+function cycleLabels(){
+  if(S.practice&&state!=='won'){MARK.peek=!MARK.peek;if(MARK.peek&&!MARK.level)MARK.level=1}
+  else{MARK.level=(MARK.level+1)%3}
+  MARK.sel=MARK.hov=0;endQuiz();syncMarks();
+}
+$('#mLabel').onclick=cycleLabels;
+addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)cycleLabels()});
+
+/* ---------- maximize / minimize ---------- */
+const ICON={max:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',min:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>'};
+let big=null,back=null;
+function label(p,on){const b=p.querySelector('[data-max]'),n=p.getAttribute('aria-label').toLowerCase();b.innerHTML=on?ICON.min:ICON.max;b.setAttribute('aria-label',`${on?'Perkecil':'Perbesar'} ${n}`);b.title=on?'Perkecil (Esc)':'Perbesar'}
+function toggleMax(p){
+  const on=big!==p;if(on&&big)toggleMax(big);
+  const slot=p.parentElement,r=p.getBoundingClientRect();
+  if(on){back=document.activeElement;slot.style.minHeight=slot.offsetHeight+'px'}
+  p.classList.toggle('max',on);slot.classList.toggle('top',on);document.body.classList.toggle('hasMax',on);
+  if(on){p.setAttribute('role','dialog');p.setAttribute('aria-modal','true')}else{p.removeAttribute('role');p.removeAttribute('aria-modal');slot.style.minHeight=''}
+  [...$$('.slot').filter(s=>s!==slot),$('header'),$('#views'),$('#practice')].forEach(x=>x.inert=on);
+  big=on?p:null;label(p,on);p.scrollTop=0;MARK.stale=true;
+  if(on)p.querySelector('[data-max]').focus({preventScroll:true});else if(back&&back!==document.body)back.focus({preventScroll:true});
+  const q=p.getBoundingClientRect();
+  if(!calm.matches){slot.style.zIndex=60;p.animate([{transform:`translate(${r.left-q.left}px,${r.top-q.top}px) scale(${r.width/q.width},${r.height/q.height})`},{transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>slot.style.zIndex=''}
+  dirty=true;
+}
+$$('[data-max]').forEach(b=>{const p=b.closest('.panel');label(p,false);b.onclick=()=>toggleMax(p)});
+$('#realImg').onclick=()=>toggleMax($('#sReal .panel'));
+addEventListener('keydown',e=>{
+  if(!big)return; if(e.key==='Escape'){e.preventDefault();toggleMax(big)}
+  if(e.key==='Tab'){const f=[...big.querySelectorAll('button,[tabindex="0"]')].filter(x=>x.offsetParent&&getComputedStyle(x).visibility!=='hidden'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===z){a.focus();e.preventDefault()}}
+});
+document.addEventListener('pointerdown',e=>{if(big&&!big.contains(e.target)){e.preventDefault();toggleMax(big)}});
+
+/* ---------- direct manipulation: drag steers, a plain click maximizes ---------- */
+function dragging(el,start,move){let d=null;
+  el.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.mk'))return;d={x:e.clientX,y:e.clientY,far:0,kind:start(e)};el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.far+=Math.hypot(dx,dy);if(d.far<6)return;d.x=e.clientX;d.y=e.clientY;move(d.kind,dx,dy)});
+  el.addEventListener('pointerup',()=>{const c=d&&d.far<6;d=null;if(c)toggleMax(el.closest('.panel'))});el.addEventListener('pointercancel',()=>d=null)}
+let fr=0,ft=0;const steer=(dx,dy)=>{fr+=dx*.45;ft+=dy*.2;const a=Math.trunc(fr),b=Math.trunc(ft);if(a||b){fr-=a;ft-=b;nudge(a,b)}};
+dragging($('#screen'),()=>0,(k,dx,dy)=>steer(dx,dy));
+const ARROW={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+function keys(el){el.addEventListener('keydown',e=>{const a=ARROW[e.key];
+  if(e.target!==el)return;                             // a focused label keeps its own Enter
+  if(e.key==='Enter'){toggleMax(el.closest('.panel'));e.preventDefault()}
+  if(a){e.preventDefault();if(el.id==='screen')nudge(a[0]*3,a[1]*2);else turnHeart(a[0]*.12,a[1]*.12)}})}
+function bindHeartInput(el){
+  dragging(el,e=>{const r=el.getBoundingClientRect(),q=fly||pose(S),k=540/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
+    return [0,1,2,3,4].some(i=>{const p=proj(sub(q.P,mul(q.d,i)));return Math.hypot(p[0]-x,p[1]-y)<Math.max(22,24*k)})},
+    (probe,dx,dy)=>{if(probe)return steer(dx,dy);if(tween&&!tween.same)return;turnHeart(dx*.01,dy*.01)});
+  keys(el);
+}
+keys($('#screen'));bindHeartInput($('#torso'));
+$$('[data-h]').forEach(b=>b.onclick=()=>setHeart(b.dataset.h));
+$('#hNames').onclick=e=>{HEART.names=!HEART.names;e.currentTarget.setAttribute('aria-pressed',HEART.names);HEART.dirty=true};
+
+/* ---------- keep the page in step with the state ---------- */
+let shown='';
+function sync(light){
+  for(const[k,,,u]of CTRL){const i=$('#'+k);i.value=S[k];i.previousElementSibling.textContent=u==='°'?Math.round(S[k])+'°':(+S[k]).toFixed(1)+' cm'}
+  const aim=tween?tween.b.w:S.w;$$('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===aim));
+  if(S.practice&&S.target){const p=state==='won'?100:closeness(S.target).pct;$('#meter i').style.transform=`scaleX(${p/100})`;$('#meter').setAttribute('aria-valuenow',p)}else $('#meter i').style.transform='scaleX(0)';
+  if(light)return;
+  syncMarks();
+  const mb=$('#mini button');$('#mini').classList.toggle('on',S.practice&&state!=='pick');mb.textContent=state==='won'?'Lanjut':'Petunjuk';mb.className=state==='won'?'primary':'';mb.hidden=state==='show';
+  const now=tween&&!S.practice?Object.keys(VIEWS).find(v=>VIEWS[v].w===tween.b.w&&KEYS.every(k=>Math.abs((VIEWS[v][k]||0)-tween.b[k])%360<1)):viewNow(), hide=S.practice&&state!=='won', cur=S.practice?S.target:now;
+  $$('.card').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cur);b.classList.toggle('done',done.has(b.dataset.v))});
+  if(cur&&cur!==shown){const n=$('#views'),c=$(`.card[data-v="${cur}"]`);n.scrollTo({left:c.offsetLeft-n.offsetLeft-n.clientWidth/2+60,behavior:calm.matches?'auto':'smooth'})}shown=cur;
+  $('#caption b').textContent=hide?(S.target?`Target: ${INFO[S.target][0]}`:'Latihan'):now?INFO[now][0]:'Posisi bebas';
+  $('#caption span').textContent=hide?(S.target?INFO[S.target][1]:'Pilih target dulu'):now?INFO[now][1]:'Belum cocok dengan view standar';
+  $('#mAnat').setAttribute('aria-pressed',!!S.mode);$('#key').hidden=!S.mode;$('#freeze').textContent=S.frozen?'Putar':'Jeda';$('#real').setAttribute('aria-pressed',cmp);
+  $('#sReal').hidden=!cmp;$('main').classList.toggle('cmp',cmp);
+  const v=cur||now,r=REAL[v],img=$('#realImg'),note=$('#realNote');img.hidden=!r;
+  if(note.dataset.v!==(r?v:'')){note.dataset.v=r?v:'';
+    if(r){img.src=`./echo-media/${r[0]}.jpg`;img.alt=`Rekaman asli ${INFO[v][0]} jantung normal`;
+      note.innerHTML=`${INFO[v][0]}, berlabel jantung normal oleh sumbernya (belum diperiksa ulang dokter). Satu bingkai dari ${ext(`https://commons.wikimedia.org/wiki/File:${r[1]}_(CardioNetworks_ECHOpedia).webm`,'video CardioNetworks ECHOpedia di Wikimedia Commons')}, lisensi ${ext('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')}. Gambar diubah: tanggal dan jam rekaman di pojok kiri atas dihapus; versi ini berlisensi sama.`}
+    else note.textContent='Contoh rekaman asli tersedia untuk PLAX, PSAX papilaris, A4C, Subcostal 4C, dan Suprasternal.'}
+}
+// URL parameters: ?view=A4C&phase=0&mode=1&real=1 (view also pauses), &q=low
+const Q=new URLSearchParams(location.search);
+if(VIEWS[Q.get('view')]){Object.assign(S,ZERO,VIEWS[Q.get('view')]);[yaw,pitch]=facingView(S);mid=MID[S.w];S.frozen=true}
+if(['glass','cut'].includes(Q.get('heart')))setHeart(Q.get('heart'));
+if(Q.get('mode'))S.mode=+Q.get('mode'); if(Q.get('labels'))MARK.level=clamp(+Q.get('labels')|0,0,2); if(Q.get('phase'))S.phase=+Q.get('phase'); cmp=!!Q.get('real')&&Q.get('real')!=='0';
+// picker pictures come from the simulator itself, one per frame after load
+const todo=Object.keys(VIEWS);
+function thumbnail(){const v=todo.shift(),keep={...S};Object.assign(S,ZERO,VIEWS[v],{mode:0,phase:.05,frozen:true});drawEcho(true);
+  $(`.card[data-v="${v}"] canvas`).getContext('2d').drawImage($('#echo'),0,0,196,160);Object.assign(S,keep);dirty=true}
+let last=performance.now(),n=0,mark=last;
+function tick(now){
+  if(tween)stepMotion(now);
+  if(!S.frozen)S.phase=(S.phase+Math.min(now-last,100)/900)%1;
+  if(todo.length&&!tween)thumbnail();
+  if(!S.frozen||dirty){
+    if($('#echo').style.opacity!=='0')drawEcho();
+    if(dirty)HEART.dirty=true;
+    dirty=false;n++}
+  stepHeart(now);
+  stepMarks(now);
+  if(now-mark>1000){window.fps=Math.round(n*1000/(now-mark));if(!S.frozen&&n)watchSpeed(window.fps);n=0;mark=now}
+  last=now;requestAnimationFrame(tick);
+}
+new ResizeObserver(()=>dirty=true).observe($('#screen'));
+sync();requestAnimationFrame(tick);
+setTimeout(startHeart,80);                             // the echo appears first; meshing the heart takes a moment
+</script>
+</html>
