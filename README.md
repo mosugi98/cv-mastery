@@ -39,7 +39,10 @@ transthoracic views, with labels on the image. The images are **simulated** from
 in English with a button that switches to Indonesian, and the anatomy has **not been reviewed by a doctor**. The page is one file with no libraries; it works offline after
 the first visit. The reference frames in `echo-media/` are from CardioNetworks ECHOpedia (CC BY-SA 3.0), credited on the page.
 
-After changing `echo.html` or `echo-media/`, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to
+The *Guide* tab shows a reading guide for each view: probe position, structures, how to measure, normal values with severity grades and
+common pitfalls. The text is in `echo-guides.js`; every table names its source. A cardiologist has **not** checked it yet.
+
+After changing `echo.html`, `echo-guides.js` or `echo-media/`, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to
 the home screen bundle and updates `sw.js` and `upload-manifest.json`.
 
 ## Concept webs for the Core Diseases

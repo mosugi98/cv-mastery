@@ -1,21 +1,21 @@
 {
  "about": "Every file of this site with its size in bytes, written last by the build. Settings > Check this site's files compares the published site with `files`. `hidden` are repository files (not part of the site). See UPLOAD-CHECKLIST.txt.",
  "counts": {
-  "total": 84,
+  "total": 85,
   "assets": 53,
   "data": 14,
-  "top": 12,
+  "top": 13,
   "hidden": 3,
   "echo-media": 5
  },
  "files": [
   {
    "path": "README.md",
-   "size": 7009
+   "size": 7287
   },
   {
    "path": "UPLOAD-CHECKLIST.txt",
-   "size": 1943
+   "size": 1979
   },
   {
    "path": "assets/AnswerOption-DabghQu5.js",
@@ -286,6 +286,10 @@
    "size": 44208
   },
   {
+   "path": "echo-guides.js",
+   "size": 27128
+  },
+  {
    "path": "echo-media/a4c.jpg",
    "size": 25455
   },
@@ -307,7 +311,7 @@
   },
   {
    "path": "echo.html",
-   "size": 133704
+   "size": 137745
   },
   {
    "path": "icon-192.png",
@@ -335,7 +339,7 @@
   },
   {
    "path": "sw.js",
-   "size": 6108
+   "size": 6130
   },
   {
    "path": "terms.html",
