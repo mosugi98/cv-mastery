@@ -1,15 +1,16 @@
 CARDIO PPDS MASTER - upload checklist
 =====================================
 
-This folder is the whole study site: 85 files in total, plus 3 hidden.
+This folder is the whole study site: 100 files in total, plus 3 hidden.
   assets/   53 files
   data/     14 files
   echo-media/ 5 files
-  top level 13 files
+  echo-cases/ 13 files
+  top level 15 files
 
 1. Upload the folders themselves, not their contents.
    The site works only when the repository has the same folders as this folder. On the GitHub website
-   (Add file > Upload files) drag the assets, data and echo-media FOLDERS from this folder into the page, together with
+   (Add file > Upload files) drag the assets, data, echo-media and echo-cases FOLDERS from this folder into the page, together with
    the files at the top level. Picking files with the file dialog cannot pick folders: assets/ and data/ are
    then left out and the published page stays blank. GitHub Desktop or git copy everything as it is
    (README.md, and docs/GITHUB_PAGES.md of the app, give the steps).
@@ -18,6 +19,9 @@ This folder is the whole study site: 85 files in total, plus 3 hidden.
      assets/                     a folder with 53 files
      data/                       a folder with 14 files
      echo-media/                 a folder with 5 files
+     echo-cases/                 a folder with 13 files
+     echo-cases.html
+     echo-cases.js
      echo-guides.js
      echo.html
      README.md

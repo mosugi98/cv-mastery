@@ -42,7 +42,12 @@ the first visit. The reference frames in `echo-media/` are from CardioNetworks E
 The *Guide* tab shows a reading guide for each view: probe position, structures, how to measure, normal values with severity grades and
 common pitfalls. The text is in `echo-guides.js`; every table names its source. A cardiologist has **not** checked it yet.
 
-After changing `echo.html`, `echo-guides.js` or `echo-media/`, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to
+`echo-cases.html` is a pilot set of four video cases (normal heart, dilated cardiomyopathy, mitral stenosis, pericardial effusion). The
+clips in `echo-cases/` are real recordings from CardioNetworks ECHOpedia (CC BY-SA 3.0), converted to MP4 with the recording date
+removed; the clinical stories and measurements in `echo-cases.js` are invented for practice. They are **not
+reviewed by a doctor**, and the diagnosis labels are the source's.
+
+After changing any `echo*` file or folder, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to
 the home screen bundle and updates `sw.js` and `upload-manifest.json`.
 
 ## Concept webs for the Core Diseases

@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- Video cases of the CARDIO PPDS MASTER echo trainer. Data: echo-cases.js (guideline list from echo-guides.js). -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo video cases - CARDIO PPDS MASTER</title>
+<meta name="theme-color" content="#0c1014">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  :root{--bg:#0c1014;--panel:#141b22;--line:#26313c;--text:#e4eaef;--dim:#9caab7;--accent:#4fb8c9;--ink:#06232a;--ok:#5fd39a;--warn:#ffcf70;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+  [hidden]{display:none!important}
+  h1{font-size:20px;margin:0;font-weight:650} h2{font-size:17px;margin:0 0 6px} h3{font-size:16px;margin:0 0 8px}
+  a{color:var(--accent)}
+  button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer}
+  button:hover:not(:disabled){border-color:#4a5b6a;background:#1a232c} button:disabled{cursor:default}
+  button[aria-pressed=true],button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
+  :focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 20px 56px}
+  header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-bottom:12px}
+  header a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:15px}
+  .tags{color:var(--warn);font-size:13px;margin:0 0 16px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
+  .panel{background:var(--panel);border-radius:16px;padding:16px;min-width:0}
+  video{width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;display:block;object-fit:contain}
+  #scrub{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+  #frame{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;margin-left:auto}
+  .dim{color:var(--dim);font-size:13px}
+  .q{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+  .q ul{margin:0 0 10px;padding-left:20px;font-size:15px}
+  .opts{display:grid;gap:8px} .opts button{text-align:left}
+  .opts .right{border-color:var(--ok);background:#1d4633} .opts .wrong{border-color:#ff7a6e;background:#4a211d}
+  .why{font-size:15px;margin:10px 0 0}
+  @media (max-width:800px){ .wrap{padding:10px 12px 40px} main{grid-template-columns:minmax(0,1fr);gap:12px} .panel{padding:12px} h1{font-size:17px} }
+</style>
+<div class="wrap">
+<header>
+  <a href="./echo.html" id="back"></a>
+  <button id="lang"></button>
+  <h1 id="title"></h1>
+</header>
+<p class="tags" id="tags"></p>
+<nav class="row" id="cases"></nav>
+<main>
+  <section class="panel" id="player">
+    <div class="row" id="clips"></div>
+    <video id="video" muted loop playsinline autoplay style="margin-top:10px"></video>
+    <input type="range" id="scrub" min="0" value="0">
+    <div class="row">
+      <button id="prev">◀|</button><button id="play"></button><button id="next">|▶</button>
+      <button id="slow" aria-pressed="false">0.5×</button><span id="frame"></span>
+    </div>
+    <p class="dim" id="credit" style="margin:10px 0 0"></p>
+  </section>
+  <section class="panel" id="work" aria-live="polite"></section>
+</main>
+</div>
+<script src="./echo-guides.js"></script>
+<script src="./echo-cases.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let ID=false; try{ID=localStorage.getItem('echo-lang')==='id'}catch{}
+{const l=new URLSearchParams(location.search).get('lang');if(l)ID=l==='id'}
+const tr=(en,id)=>ID?id:en, g$=x=>Array.isArray(x)?tr(...x):x;
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let at=0, clipAt=0;
+// answers per case, in memory only: picked[question] = chosen option index; order[question] = shuffled option indexes
+const state=ECHO_CASES.map(c=>({picked:[],order:c.questions.map(q=>q.options.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]))}));
+
+/* ---------- player ----------
+   Each clip is fetched whole and played from memory: seeking works on any host, and the service worker keeps a copy
+   for offline use. */
+const video=$('#video'), blobs=new Map();
+const clip=()=>ECHO_CASES[at].clips[clipAt];
+const frameNow=()=>Math.min(clip().frames-1,Math.floor(video.currentTime*clip().fps));
+function seek(f){const c=clip();video.currentTime=(((f%c.frames)+c.frames)%c.frames+.5)/c.fps;showFrame()}
+function showFrame(){const f=frameNow();$('#scrub').value=f;$('#frame').textContent=`${tr('frame','bingkai')} ${f+1}/${clip().frames}`;$('#play').textContent=video.paused?tr('Play','Putar'):tr('Pause','Jeda')}
+async function load(){
+  const c=clip();$('#scrub').max=c.frames-1;video.removeAttribute('src');video.load();
+  try{
+    if(!blobs.has(c.src)){const r=await fetch(c.src);if(!r.ok)throw Error(r.status);blobs.set(c.src,URL.createObjectURL(await r.blob()))}
+    if(c!==clip())return;                                  // another clip was chosen meanwhile
+    video.src=blobs.get(c.src);video.playbackRate=video.defaultPlaybackRate=$('#slow').ariaPressed==='true'?.5:1;video.play().catch(showFrame);
+  }catch{$('#frame').textContent=tr('Video not available offline yet','Video belum tersedia offline')}
+}
+video.onplay=video.onpause=video.onloadeddata=video.onseeked=showFrame;
+(function follow(){if(!video.paused)showFrame();requestAnimationFrame(follow)})();
+$('#play').onclick=()=>video.paused?video.play():video.pause();
+$('#prev').onclick=()=>{video.pause();seek(frameNow()-1)};$('#next').onclick=()=>{video.pause();seek(frameNow()+1)};
+$('#scrub').oninput=e=>{video.pause();seek(+e.target.value)};
+$('#slow').onclick=e=>{const on=e.target.ariaPressed!=='true';e.target.ariaPressed=on;video.playbackRate=video.defaultPlaybackRate=on?.5:1};
+
+/* ---------- page ---------- */
+function render(){
+  const c=ECHO_CASES[at], s=state[at], done=s.picked.length===c.questions.length;
+  document.documentElement.lang=tr('en','id');
+  $('#back').textContent=tr('Back to the simulator','Kembali ke simulator');$('#title').textContent=tr('Echo video cases','Kasus video echo');
+  $('#lang').textContent=tr('Bahasa Indonesia','English');
+  $('#tags').textContent=tr('Pilot set. Real recordings; the clinical stories and all measurements are invented for practice. Not reviewed by a doctor. Not for patient care.',
+    'Set percobaan. Rekaman asli; cerita klinis dan semua angka pengukuran dibuat untuk latihan. Belum ditinjau dokter. Bukan untuk perawatan pasien.');
+  $('#cases').replaceChildren(...ECHO_CASES.map((k,i)=>{
+    const score=state[i].picked.filter((p,j)=>p===k.questions[j].answer).length, full=state[i].picked.length===k.questions.length;
+    return el('button',{textContent:g$(k.title)+(full?` · ${score}/${k.questions.length}`:''),ariaPressed:i===at,onclick:()=>{if(i!==at){at=i;clipAt=0;render();load()}}})}));
+  $('#clips').replaceChildren(...c.clips.map((_,i)=>el('button',{textContent:`${tr('Clip','Klip')} ${i+1}`,ariaPressed:i===clipAt,onclick:()=>{clipAt=i;render();load()}})));
+  $('#credit').textContent=tr('Clips: CardioNetworks ECHOpedia via Wikimedia Commons, CC BY-SA 3.0, converted to MP4 (recording date removed where shown).',
+    'Klip: CardioNetworks ECHOpedia lewat Wikimedia Commons, CC BY-SA 3.0, diubah ke MP4 (tanggal rekam dihapus bila ada).');
+  const work=[el('h2',{textContent:g$(c.title)}),el('p',{textContent:g$(c.story)})];
+  c.questions.slice(0,s.picked.length+1).forEach((q,n)=>{
+    const answered=n<s.picked.length, box=el('div',{className:'q'},el('h3',{textContent:`${n+1}. ${g$(q.q)}`}));
+    if(q.given)box.append(el('p',{className:'dim',textContent:tr('Practice numbers (not measured on this recording):','Angka latihan (tidak diukur dari rekaman ini):')}),el('ul',{},...q.given.map(x=>el('li',{textContent:g$(x)}))));
+    box.append(el('div',{className:'opts'},...s.order[n].map(i=>el('button',{textContent:g$(q.options[i]),disabled:answered,
+      className:!answered?'':i===q.answer?'right':i===s.picked[n]?'wrong':'',
+      onclick:()=>{s.picked[n]=i;render();$('#work').lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'})}}))));
+    if(answered)box.append(el('p',{className:'why'},el('b',{textContent:(s.picked[n]===q.answer?tr('Correct. ','Benar. '):tr('Not quite. ','Belum tepat. '))}),g$(q.why)));
+    work.push(box);
+  });
+  if(done){
+    const link=(href,text)=>el('li',{},el('a',{href,target:'_blank',rel:'noopener',textContent:text}));
+    work.push(el('div',{className:'q'},
+      el('h3',{textContent:tr('Model reading','Bacaan model')}),el('p',{textContent:g$(c.reading)}),
+      el('p',{className:'dim',textContent:tr('The diagnosis label comes from the source of the clips.','Label diagnosis berasal dari sumber klip.')}),
+      el('h3',{textContent:tr('Sources','Sumber')}),
+      el('ul',{className:'dim'},...c.refs.map(k=>link(ECHO_REFS[k][1],ECHO_REFS[k][0])),...c.clips.map((k,i)=>link(k.page,`${tr('Clip','Klip')} ${i+1} (Wikimedia Commons, CC BY-SA 3.0)`))),
+      el('div',{className:'row'},el('button',{textContent:tr('Try again','Ulangi'),onclick:()=>{s.picked=[];render()}}),
+        ...(at<ECHO_CASES.length-1?[el('button',{className:'primary',textContent:tr('Next case','Kasus berikutnya'),onclick:()=>{at++;clipAt=0;render();load();scrollTo({top:0})}})]:[]))));
+  }
+  $('#work').replaceChildren(...work);showFrame();
+}
+$('#lang').onclick=()=>{ID=!ID;try{localStorage.setItem('echo-lang',ID?'id':'en')}catch{}render()};
+render();load();
+</script>
