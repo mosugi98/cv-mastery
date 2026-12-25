@@ -1,21 +1,22 @@
 {
  "about": "Every file of this site with its size in bytes, written last by the build. Settings > Check this site's files compares the published site with `files`. `hidden` are repository files (not part of the site). See UPLOAD-CHECKLIST.txt.",
  "counts": {
-  "total": 85,
+  "total": 100,
   "assets": 53,
   "data": 14,
-  "top": 13,
+  "top": 15,
   "hidden": 3,
-  "echo-media": 5
+  "echo-media": 5,
+  "echo-cases": 13
  },
  "files": [
   {
    "path": "README.md",
-   "size": 7287
+   "size": 7709
   },
   {
    "path": "UPLOAD-CHECKLIST.txt",
-   "size": 1979
+   "size": 2111
   },
   {
    "path": "assets/AnswerOption-DabghQu5.js",
@@ -75,7 +76,7 @@
   },
   {
    "path": "assets/HomeScreen-DCScIRz6.js",
-   "size": 11655
+   "size": 11685
   },
   {
    "path": "assets/LibraryScreen-DDy8Xayj.js",
@@ -286,6 +287,66 @@
    "size": 44208
   },
   {
+   "path": "echo-cases.html",
+   "size": 9763
+  },
+  {
+   "path": "echo-cases.js",
+   "size": 13489
+  },
+  {
+   "path": "echo-cases/c1-1.mp4",
+   "size": 150955
+  },
+  {
+   "path": "echo-cases/c1-2.mp4",
+   "size": 287095
+  },
+  {
+   "path": "echo-cases/c1-3.mp4",
+   "size": 147595
+  },
+  {
+   "path": "echo-cases/c1-4.mp4",
+   "size": 125951
+  },
+  {
+   "path": "echo-cases/c2-1.mp4",
+   "size": 143264
+  },
+  {
+   "path": "echo-cases/c2-2.mp4",
+   "size": 125657
+  },
+  {
+   "path": "echo-cases/c2-3.mp4",
+   "size": 115471
+  },
+  {
+   "path": "echo-cases/c2-4.mp4",
+   "size": 131017
+  },
+  {
+   "path": "echo-cases/c3-1.mp4",
+   "size": 117944
+  },
+  {
+   "path": "echo-cases/c3-2.mp4",
+   "size": 133100
+  },
+  {
+   "path": "echo-cases/c3-3.mp4",
+   "size": 109068
+  },
+  {
+   "path": "echo-cases/c4-1.mp4",
+   "size": 125987
+  },
+  {
+   "path": "echo-cases/c4-2.mp4",
+   "size": 153713
+  },
+  {
    "path": "echo-guides.js",
    "size": 27128
   },
@@ -311,7 +372,7 @@
   },
   {
    "path": "echo.html",
-   "size": 137745
+   "size": 137826
   },
   {
    "path": "icon-192.png",
@@ -339,7 +400,7 @@
   },
   {
    "path": "sw.js",
-   "size": 6152
+   "size": 6196
   },
   {
    "path": "terms.html",

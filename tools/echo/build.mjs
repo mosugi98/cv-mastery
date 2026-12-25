@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Adds the echo probe trainer (echo.html + echo-media/) to the published site.
+// Adds the echo trainer (echo.html, echo-cases.html, their data, echo-media/, echo-cases/) to the published site.
 //  1. adds an "Echo probe trainer" card to the home screen bundle, after the Patient simulator card
 //  2. adds echo.html and echo-media/ to sw.js (PRECACHE, HASH) and upload-manifest.json
 // Idempotent. Run it again after changing echo.html, or after an export of the app. Fails loudly if an anchor is missing.
@@ -16,7 +16,10 @@ const read = (p) => fs.readFileSync(at(p), 'utf8');
 const die = (m) => { console.error('BUILD FAILED: ' + m); process.exit(1); };
 
 const media = fs.readdirSync(at('echo-media')).sort().map((f) => `echo-media/${f}`);
-const ours = ['echo.html', 'echo-guides.js', ...media];
+const pages = ['echo.html', 'echo-cases.html', 'echo-cases.js', 'echo-guides.js'];
+// case videos are not precached: the service worker keeps each one after it has been played
+const clips = fs.readdirSync(at('echo-cases')).sort().map((f) => `echo-cases/${f}`);
+const offline = [...pages, ...media], ours = [...offline, ...clips];
 
 // ---- 1. home card
 const homeName = fs.readdirSync(at('assets')).find((f) => /^HomeScreen-[A-Za-z0-9_-]+\.js$/.test(f));
@@ -32,7 +35,7 @@ let home = read(`assets/${homeName}`);
     + 'e.jsx("span",{className:"mc-mode-art","aria-hidden":"true",children:e.jsx(j,{name:"pulse",size:44,strokeWidth:2.2})}),'
     + 'e.jsx("span",{className:"mc-mode-eyebrow",children:"Echo"}),'
     + 'e.jsx("span",{className:"mc-mode-title",children:"Echo probe trainer"}),'
-    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Simulated images, in English or Indonesian."}),'
+    + 'e.jsx("span",{className:"mc-mode-sub",children:"Move a probe around a 3D heart and find the standard TTE views. Plus reading guides and a few real video cases. In English or Indonesian."}),'
     + 'e.jsxs("span",{className:"mc-mode-foot",children:[e.jsx("span",{style:{flex:1}}),e.jsx("span",{className:"mc-mode-go","aria-hidden":"true",children:e.jsx(j,{name:"arrow",size:20})})]})]})}';
   if (added) {                        // rewrite the card in place, so a change of its text reaches the bundle
     const old = home.match(/function EchoLink\(\)\{[\s\S]*?(?=function SimulatorLink\(\)\{)/);
@@ -50,8 +53,8 @@ let sw = read('sw.js');
 const m = sw.match(/const PRECACHE = \[\n([\s\S]*?)\n\];/);
 if (!m) die('PRECACHE block not found in sw.js');
 const entries = m[1].split('\n').map((l) => l.trim().replace(/,$/, '')).filter(Boolean)
-  .filter((l) => !/"\.\/(echo\.html|echo-guides\.js|echo-media\/)/.test(l));
-entries.push(...ours.map((f) => `"./${f}"`));
+  .filter((l) => !/"\.\/echo[-.]/.test(l));
+entries.push(...offline.map((f) => `"./${f}"`));
 entries.sort();
 sw = sw.replace(m[0], () => `const PRECACHE = [\n${entries.map((e) => `  ${e},`).join('\n')}\n];`);
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
@@ -67,12 +70,13 @@ fs.writeFileSync(at('sw.js'), sw);
 // ---- 2b. upload manifest
 const raw = read('upload-manifest.json');
 const man = JSON.parse(raw);
-man.files = man.files.filter((f) => !['echo.html', 'echo-guides.js'].includes(f.path) && !f.path.startsWith('echo-media/'));
+man.files = man.files.filter((f) => !/^echo[-.]/.test(f.path));
 man.files.push(...ours.map((p) => ({ path: p, size: 0 })));
 man.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 for (const f of man.files) f.size = fs.statSync(at(f.path)).size;
 man.counts.total = man.files.length + 1; // the manifest lists itself implicitly
 man.counts['echo-media'] = media.length;
+man.counts['echo-cases'] = clips.length;
 man.counts.top = man.files.filter((f) => !f.path.includes('/')).length + 1;
 const indent = raw.startsWith('{\n "') ? 1 : 2;
 fs.writeFileSync(at('upload-manifest.json'), JSON.stringify(man, null, indent) + (raw.endsWith('\n') ? '\n' : ''));
