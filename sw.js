@@ -69,6 +69,7 @@ const PRECACHE = [
   "./index.html",
   "./manifest.webmanifest",
   "./mc-mark.svg",
+  "./simulator.html",
   "./terms.html",
 ];
 const INDEX = "./index.html";
