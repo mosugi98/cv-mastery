@@ -1,12 +1,12 @@
 CARDIO PPDS MASTER - upload checklist
 =====================================
 
-This folder is the whole study site: 100 files in total, plus 3 hidden.
+This folder is the whole study site: 118 files in total, plus 3 hidden.
   assets/   53 files
   data/     14 files
   echo-media/ 5 files
-  echo-cases/ 13 files
-  top level 15 files
+  echo-cases/ 30 files
+  top level 16 files
 
 1. Upload the folders themselves, not their contents.
    The site works only when the repository has the same folders as this folder. On the GitHub website
@@ -19,10 +19,11 @@ This folder is the whole study site: 100 files in total, plus 3 hidden.
      assets/                     a folder with 53 files
      data/                       a folder with 14 files
      echo-media/                 a folder with 5 files
-     echo-cases/                 a folder with 13 files
+     echo-cases/                 a folder with 30 files
      echo-cases.html
      echo-cases.js
      echo-guides.js
+     echo-quiz.js
      echo.html
      README.md
      UPLOAD-CHECKLIST.txt

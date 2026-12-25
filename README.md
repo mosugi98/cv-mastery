@@ -47,6 +47,10 @@ clips in `echo-cases/` are real recordings from CardioNetworks ECHOpedia (CC BY-
 removed; the clinical stories and measurements in `echo-cases.js` are invented for practice. They are **not
 reviewed by a doctor**, and the diagnosis labels are the source's.
 
+The same page has a **view quiz** (30 real clips, at least 3 for each of the seven views, score per view; `echo-quiz.js`) and a
+**review list** of the cases and clips answered wrongly, kept in the browser and deletable. View names follow the source and have
+not been checked by a doctor.
+
 After changing any `echo*` file or folder, or after an export of the app, run `node tools/echo/build.mjs`: it adds the card to
 the home screen bundle and updates `sw.js` and `upload-manifest.json`.
 
