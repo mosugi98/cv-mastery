@@ -16,7 +16,7 @@ const read = (p) => fs.readFileSync(at(p), 'utf8');
 const die = (m) => { console.error('BUILD FAILED: ' + m); process.exit(1); };
 
 const media = fs.readdirSync(at('echo-media')).sort().map((f) => `echo-media/${f}`);
-const ours = ['echo.html', ...media];
+const ours = ['echo.html', 'echo-guides.js', ...media];
 
 // ---- 1. home card
 const homeName = fs.readdirSync(at('assets')).find((f) => /^HomeScreen-[A-Za-z0-9_-]+\.js$/.test(f));
@@ -50,7 +50,7 @@ let sw = read('sw.js');
 const m = sw.match(/const PRECACHE = \[\n([\s\S]*?)\n\];/);
 if (!m) die('PRECACHE block not found in sw.js');
 const entries = m[1].split('\n').map((l) => l.trim().replace(/,$/, '')).filter(Boolean)
-  .filter((l) => !/"\.\/(echo\.html|echo-media\/)/.test(l));
+  .filter((l) => !/"\.\/(echo\.html|echo-guides\.js|echo-media\/)/.test(l));
 entries.push(...ours.map((f) => `"./${f}"`));
 entries.sort();
 sw = sw.replace(m[0], () => `const PRECACHE = [\n${entries.map((e) => `  ${e},`).join('\n')}\n];`);
@@ -67,7 +67,7 @@ fs.writeFileSync(at('sw.js'), sw);
 // ---- 2b. upload manifest
 const raw = read('upload-manifest.json');
 const man = JSON.parse(raw);
-man.files = man.files.filter((f) => f.path !== 'echo.html' && !f.path.startsWith('echo-media/'));
+man.files = man.files.filter((f) => !['echo.html', 'echo-guides.js'].includes(f.path) && !f.path.startsWith('echo-media/'));
 man.files.push(...ours.map((p) => ({ path: p, size: 0 })));
 man.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 for (const f of man.files) f.size = fs.statSync(at(f.path)).size;

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Echo probe simulator of CARDIO PPDS MASTER. One self-contained page: no libraries, no requests except the
-     comparison stills in echo-media/. Renderer: tissue model -> polar acquisition -> point spread + speckle ->
+     reading guides in echo-guides.js and the comparison stills in echo-media/. Renderer: tissue model -> polar acquisition -> point spread + speckle ->
      persistence -> scan conversion. The anatomy is hand built and has not been reviewed by a cardiologist. -->
 <html lang="en">
 <meta charset="utf-8">
@@ -84,6 +84,13 @@
   summary{cursor:pointer;padding:10px 0;min-height:44px;font-size:15px;color:var(--dim)}
   #realImg{width:100%;aspect-ratio:640/480;object-fit:contain;background:#000;border-radius:10px;display:block;cursor:zoom-in;margin:0 auto}
   main.cmp #sEcho{position:relative;top:0}               /* side by side: nothing may cover the recording */
+  /* reading guide */
+  main.book,main.book.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"echo guide" "real guide" "torso guide";grid-template-rows:auto auto 1fr}
+  main.book #sEcho{position:relative;top:0} #sGuide{grid-area:guide} main.book #sCtl{display:none}
+  #guide h2{font-size:19px} #guide h3{font-size:15px;margin:22px 0 6px;color:var(--accent)} #guide p,#guide li{font-size:15px;line-height:1.5} #guide p{margin:6px 0} #guide ul{margin:0;padding-left:20px}
+  #guide .scroll{overflow-x:auto} #guide table{border-collapse:collapse;width:100%;font-size:13.5px} #guide th,#guide td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.35}
+  #guide th{background:#1a232c;font-weight:600} #guide caption{text-align:left;font-weight:600;padding:16px 0 6px;font-size:14px} #guide .src{color:var(--dim);font-size:12.5px;margin:4px 0 0} #guide a{color:var(--accent)}
+  #guide .warn{color:var(--warn);font-size:13px}
   /* maximized */
   .panel.max{position:fixed;inset:20px;z-index:50;overflow:auto;box-shadow:0 0 0 100vmax #05080bdd;display:flex;flex-direction:column} .slot.top{z-index:60!important}
   .max .screen{width:min(100%,calc((100dvh - 330px)*1.23));flex:none;touch-action:none} .max .heartbox{width:min(100%,calc((100dvh - 230px)*1.35));flex:none} .max #torso{touch-action:none} .max #realImg{height:calc(100dvh - 170px);aspect-ratio:auto;cursor:zoom-out}
@@ -128,6 +135,7 @@
     .tabs button{flex:1}
   }
   @media (max-width:860px){
+    main.book,main.book.cmp{grid-template-columns:minmax(0,1fr);grid-template-areas:"echo" "real" "guide" "torso";grid-template-rows:none} #sGuide{min-width:0}
     .tabs{width:100%}
     main,main.cmp{grid-template-columns:minmax(0,1fr);grid-template-areas:"echo" "real" "ctl" "torso";grid-template-rows:none;gap:12px}
     #sEcho{top:0;margin:0 -12px;background:var(--bg)} .ctl{scroll-margin:58dvh 0 24px} .chest{scroll-margin:58dvh 0 24px}
@@ -135,6 +143,7 @@
     #sEcho .panel:not(.max) .screen{width:min(100%,39dvh*1.23)} #sEcho .panel:not(.max) #caption{margin-top:4px;font-size:14px} #sEcho .panel:not(.max) #caption b{font-size:14px}
   }
   @media (orientation:landscape) and (max-height:520px){ /* phone held sideways: image left, controls right */
+    main.book,main.book.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"echo guide" "real guide" "torso guide";grid-template-rows:auto auto 1fr}
     .wrap{padding:6px 10px 30px;max-width:none} header{margin-bottom:4px} .tags{flex:1 1 200px} .tabs{width:auto}
     main,main.cmp{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"echo ctl" "echo real" "echo torso";grid-template-rows:auto auto 1fr;gap:8px 10px}
     #sEcho{position:sticky;top:0;margin:0;align-self:start}
@@ -155,7 +164,7 @@
   <button id="lang" lang="id">Bahasa Indonesia</button>
   <h1 data-id="Latihan probe echo">Echo probe practice</h1>
   <div class="tags"><span>Simulated image</span><span data-id="Jantung normal">Normal heart</span><span data-id="Belum ditinjau dokter">Not reviewed by a doctor</span><span data-id="Alat bantu belajar, bukan untuk perawatan pasien">Study aid, not for patient care</span></div>
-  <div class="tabs" role="group" aria-label="Choose how to study" data-id-aria="Pilih cara belajar"><button id="tExplore" aria-pressed="true" data-id="Jelajah">Explore</button><button id="tPractice" aria-pressed="false" data-id="Latihan">Practice</button></div>
+  <div class="tabs" role="group" aria-label="Choose how to study" data-id-aria="Pilih cara belajar"><button id="tExplore" aria-pressed="true" data-id="Jelajah">Explore</button><button id="tPractice" aria-pressed="false" data-id="Latihan">Practice</button><button id="tGuide" aria-pressed="false" data-id="Panduan">Guide</button></div>
 </header>
 <nav class="views" id="views" aria-label="Choose a view" data-id-aria="Pilih view"></nav>
 <section id="practice" hidden aria-label="Practice" data-id-aria="Latihan">
@@ -188,12 +197,14 @@
     <div id="sliders"></div>
     <details id="more"><summary data-id="Gerakan lain (rock dan geser)">More movements (rock and slide)</summary></details>
   </section></div>
+  <div class="slot" id="sGuide" hidden><section class="panel" aria-label="Reading guide" data-id-aria="Panduan baca"><article id="guide"></article></section></div>
   <div class="slot" id="sReal" hidden><section class="panel" aria-label="Real recording" data-id-aria="Rekaman asli">
     <div class="head"><h2 data-id="Rekaman asli">Real recording</h2><button class="icon" data-max></button></div>
     <img id="realImg" alt=""><p class="note" id="realNote"></p>
   </section></div>
 </main>
 </div>
+<script src="./echo-guides.js"></script>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 // English is the page language; the header button switches to Indonesian. Every visible string goes through tr().
@@ -599,7 +610,7 @@ function drawOverlay(q){
     if(d&&d%5===0&&x>28*z){c.fillStyle='#e8e29a';c.textAlign='right';c.fillText(d,x-11,y)}}
   c.textAlign='left';c.fillStyle='#f2e53a';font(16,'bold ');c.fillText('V',334,8+9*z);          // marker side = right of the screen
   const g=c.createLinearGradient(0,16,0,112);g.addColorStop(0,'#fff');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(612,16,13,96);c.strokeStyle='#444';c.strokeRect(612,16,13,96);
-  font(11);c.fillStyle='#b9c3b0';c.fillText('SIMULATED IMAGE',10,6+11*z);c.fillText(tr('not a patient recording','bukan rekaman pasien'),10,6+25*z);
+  font(11);c.fillStyle='#b9c3b0';c.fillText('SIMULATED IMAGE',10,6+11*z);c.fillText(tr('Illustration, not a patient','Ilustrasi, bukan pasien'),10,6+25*z);
   c.textAlign='right';c.fillStyle='#e8e29a';c.fillText(HR+' HR',628,506-15*z);c.fillText(q.depth.toFixed(1)+' cm',628,506);c.textAlign='left';
   const X=12,Y=492,W=126,H=30;c.strokeStyle='#39c98f';c.lineWidth=1.2*z;c.beginPath();
   for(let i=0;i<=W;i++)c[i?'lineTo':'moveTo'](X+i,Y-H*ecg((i/W*2+.85)%1));c.stroke();             // two beats
@@ -1033,6 +1044,7 @@ let msg=null;
 function say(f){msg=f;const t=f();if($('#result').textContent!==t)$('#result').textContent=$('#mini p').textContent=t}
 function setStep(n){$$('.steps li').forEach((l,i)=>{l.className=i<n?'past':i===n?'now':''});$('#practice').classList.toggle('win',n>2);$('#next').hidden=n<3;$('#hint').hidden=$('#solve').hidden=n!==1}
 function pick(v){
+  if(S.book){S.guide=v;go(VIEWS[v]);return}
   if(!S.practice){S.target='';go(VIEWS[v]);return}
   S.target=v;state='move';ghost=null;MARK.peek=false;MARK.sel=0;setStep(1);say(()=>tr(`Find ${INFO[v][0]}. Start with the probe position on the chest.`,`Cari ${INFO[v][0]}. Mulai dari letak probe di dada.`));
   const sg=()=>Math.random()<.5?-1:1;
@@ -1066,7 +1078,27 @@ $('#next').onclick=()=>{const a=Object.keys(VIEWS),i=a.indexOf(S.target),n=[...a
 function setPractice(on){MARK.peek=false;MARK.sel=0;endQuiz();S.practice=on;S.target='';state='pick';ghost=null;$$('.want').forEach(x=>x.classList.remove('want'));$('#practice').hidden=!on;$('#tExplore').setAttribute('aria-pressed',!on);$('#tPractice').setAttribute('aria-pressed',on);setStep(0);say(()=>tr('Pick one of the views above as your target.','Pilih salah satu view di atas sebagai target.'));sync();dirty=true}
 $('#mini button').onclick=()=>$(state==='won'?'#next':'#hint').click();
 const reveal=el=>{if(innerWidth<=860&&!big)el.scrollIntoView({block:'end',behavior:calm.matches?'auto':'smooth'})};
-$('#tExplore').onclick=()=>setPractice(false);$('#tPractice').onclick=()=>{if(!S.practice)setPractice(true)};
+function setBook(on){
+  if(on===!!S.book)return;
+  if(on){if(S.practice)setPractice(false);S.guide=viewNow()||'A4C';S.book=true;if(!viewNow())go(VIEWS[S.guide])}else S.book=false;
+  $('main').classList.toggle('book',on);$('#sGuide').hidden=!on;$('#tGuide').setAttribute('aria-pressed',on);$('#tExplore').setAttribute('aria-pressed',!on&&!S.practice);sync();dirty=true}
+$('#tExplore').onclick=()=>{setBook(false);setPractice(false)};$('#tPractice').onclick=()=>{setBook(false);if(!S.practice)setPractice(true)};$('#tGuide').onclick=()=>setBook(true);
+/* ---------- reading guide: text and tables come from echo-guides.js ---------- */
+const g$=x=>Array.isArray(x)?tr(...x):x;
+function renderGuide(){
+  const box=$('#guide'),key=S.guide+ID;if(box.dataset.key===key)return;box.dataset.key=key;
+  const d=ECHO_GUIDES[S.guide], src=k=>`<a href="${ECHO_REFS[k][1]}" target="_blank" rel="noopener">${ECHO_REFS[k][0]}</a>`;
+  const list=a=>`<ul>${a.map(x=>`<li>${g$(x)}</li>`).join('')}</ul>`, esc=x=>String(g$(x)).replace(/</g,'&lt;');
+  const table=t=>`<div class="scroll"><table><caption>${esc(t.title)}</caption><thead><tr>${t.head.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+    <tbody>${t.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${t.note?`<p class="src">${g$(t.note)}</p>`:''}<p class="src">${tr('Source','Sumber')}: ${src(t.ref)}</p>`;
+  box.innerHTML=`<h2>${INFO[S.guide][0]}</h2><p class="warn">${tr('Not yet reviewed by a cardiologist. Check the source before using a number.','Belum ditinjau kardiolog. Periksa sumbernya sebelum memakai angka.')}</p>
+    <h3>${tr('Probe position','Posisi probe')}</h3><p>${g$(d.probe)}</p>
+    <h3>${tr('Structures seen','Struktur yang terlihat')}</h3><p>${g$(d.see)}</p>
+    <h3>${tr('How to measure','Cara mengukur')}</h3>${list(d.measure)}<p class="src">${tr('Technique','Teknik')}: ${src('tte')}</p>
+    <h3>${tr('Normal values and severity','Nilai normal dan derajat')}</h3>${d.tables.map(table).join('')}
+    <h3>${tr('Common pitfalls','Jebakan yang sering terjadi')}</h3>${list(d.pitfalls)}`;
+}
 
 /* ---------- toolbar and comparison ---------- */
 const fade=el=>{if(!calm.matches)el.animate([{opacity:.15},{opacity:1}],{duration:350,easing:'ease-out'})};
@@ -1392,8 +1424,9 @@ function sync(light){
   if(S.practice&&S.target){const p=state==='won'?100:closeness(S.target).pct;$('#meter i').style.transform=`scaleX(${p/100})`;$('#meter').setAttribute('aria-valuenow',p)}else $('#meter i').style.transform='scaleX(0)';
   if(light)return;
   syncMarks();
+  if(S.book)renderGuide();
   const mb=$('#mini button');$('#mini').classList.toggle('on',S.practice&&state!=='pick');mb.textContent=state==='won'?tr('Next','Lanjut'):tr('Hint','Petunjuk');mb.className=state==='won'?'primary':'';mb.hidden=state==='show';
-  const now=tween&&!S.practice?Object.keys(VIEWS).find(v=>VIEWS[v].w===tween.b.w&&KEYS.every(k=>Math.abs((VIEWS[v][k]||0)-tween.b[k])%360<1)):viewNow(), hide=S.practice&&state!=='won', cur=S.practice?S.target:now;
+  const now=tween&&!S.practice?Object.keys(VIEWS).find(v=>VIEWS[v].w===tween.b.w&&KEYS.every(k=>Math.abs((VIEWS[v][k]||0)-tween.b[k])%360<1)):viewNow(), hide=S.practice&&state!=='won', cur=S.practice?S.target:S.book?S.guide:now;
   $$('.card').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===cur);b.classList.toggle('done',done.has(b.dataset.v))});
   if(cur&&cur!==shown){const n=$('#views'),c=$(`.card[data-v="${cur}"]`);n.scrollTo({left:c.offsetLeft-n.offsetLeft-n.clientWidth/2+60,behavior:calm.matches?'auto':'smooth'})}shown=cur;
   $('#caption b').textContent=hide?(S.target?`Target: ${INFO[S.target][0]}`:tr('Practice','Latihan')):now?INFO[now][0]:tr('Free position','Posisi bebas');
@@ -1412,6 +1445,7 @@ function sync(light){
 const Q=new URLSearchParams(location.search);
 if(VIEWS[Q.get('view')]){Object.assign(S,ZERO,VIEWS[Q.get('view')]);[yaw,pitch]=facingView(S);mid=MID[S.w];S.frozen=true}
 if(['glass','cut'].includes(Q.get('heart')))setHeart(Q.get('heart'));
+if(VIEWS[Q.get('guide')]){Object.assign(S,ZERO,VIEWS[Q.get('guide')],{book:true,guide:Q.get('guide')});[yaw,pitch]=facingView(S);mid=MID[S.w];$('main').classList.add('book');$('#sGuide').hidden=false;$('#tGuide').setAttribute('aria-pressed',true);$('#tExplore').setAttribute('aria-pressed',false)}
 if(Q.get('mode'))S.mode=+Q.get('mode'); if(Q.get('labels'))MARK.level=clamp(+Q.get('labels')|0,0,2); if(Q.get('phase'))S.phase=+Q.get('phase'); cmp=!!Q.get('real')&&Q.get('real')!=='0';
 // swap the static markup, then let the normal render paths rewrite everything they own
 const swaps=[['[data-id]',el=>el.textContent,(el,v)=>el.textContent=v,'id'],
