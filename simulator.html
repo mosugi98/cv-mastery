@@ -27,16 +27,19 @@
     <a id="full" href="https://mosugi98.github.io/cardiovascular-simulator-app/" target="_blank" rel="noopener">Open in its own tab</a>
   </header>
   <div id="offline" hidden>
-    <p>The simulator needs an internet connection. The rest of CARDIO PPDS MASTER still works offline.</p>
+    <p>Open the simulator once while online and it will then work offline on this device. The rest of CARDIO PPDS MASTER already works offline.</p>
   </div>
   <iframe id="sim" title="Cardiovascular patient simulator"
     src="https://mosugi98.github.io/cardiovascular-simulator-app/"
     sandbox="allow-scripts allow-same-origin allow-downloads allow-forms"></iframe>
   <p class="note">Educational use only. The simulator's clinical content has not been clinically reviewed and is not for patient care. Simulator scores stay in this browser and are not part of the study progress backup.</p>
   <script>
+    // Offline, the simulator still opens if this device has saved it (it saves itself the first time it is opened).
     if (navigator.onLine === false) {
-      document.getElementById("sim").hidden = true;
-      document.getElementById("offline").hidden = false;
+      const sim = document.getElementById("sim");
+      const show = () => { sim.hidden = true; document.getElementById("offline").hidden = false; };
+      if (window.caches) caches.match(sim.src).then((saved) => { if (!saved) show(); }, show);
+      else show();
     }
   </script>
   <noscript><p>Open the <a href="https://mosugi98.github.io/cardiovascular-simulator-app/">simulator</a> in its own tab.</p></noscript>
